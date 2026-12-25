@@ -8,11 +8,10 @@ Pipeline: CSV -> Olist_Staging -> SSIS -> Olist_DW -> Power BI
 |---|---|
 | data_raw | The 9 original Olist CSV files |
 | dw_design | Star schema diagram, SQL scripts 01-13, data dictionary (PDF and Excel), measure definitions |
-| etl | SSIS solution (9 packages), ETL report, exported dimension and fact CSV files |
-| dashboard | Power BI file (3 pages, 12 DAX measures), DAX measures list |
+| etl | SSIS solution (9 packages), ETL report, database backup (`Olist_DW.bak`), exported dimension and fact CSV files |
+| dashboard | Power BI file (3 pages, 12 DAX measures), PDF export, DAX measures list |
 | report | Use case proposal, insights report |
-| presentation | Final slides (10 slides, speaker notes included) |
-| reference | Project description and the teacher's pipeline drawing (not part of the submission) |
+| presentation | Final slides (16 slides, speaker notes included) |
 
 ## Run order
 
