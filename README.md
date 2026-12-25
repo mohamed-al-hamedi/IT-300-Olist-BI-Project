@@ -1,6 +1,6 @@
 # Olist Data Warehouse and BI (IT-300)
 
-Pipeline: CSV -> Olist_Staging -> SSIS -> Olist_DW -> Power BI
+**Pipeline:** CSV → Olist_Staging → SSIS → Olist_DW → Power BI
 
 ## Folders (submission structure)
 
