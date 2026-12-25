@@ -21,5 +21,7 @@ Pipeline: CSV -> Olist_Staging -> SSIS -> Olist_DW -> Power BI
 4. Open the `.pbix`, refresh from `Olist_DW`.
 
 `05` is the Geography source query pasted into SSIS.
+
 `06`, `07` and `08` are T-SQL versions of the loads used as a cross-check.
+
 `10` holds the KPI and question queries.
