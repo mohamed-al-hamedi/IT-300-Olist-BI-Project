@@ -1,0 +1,338 @@
+﻿<?xml version="1.0"?>
+<DTS:Executable xmlns:DTS="www.microsoft.com/SqlServer/Dts" DTS:refId="Package" DTS:CreationDate="12/9/2026 12:00:00 AM" DTS:CreationName="Microsoft.Package" DTS:CreatorComputerName="MOHAMEDALHAMEDI" DTS:CreatorName="MOHAMEDALHAMEDI\asus" DTS:DTSID="{512CA172-73C8-42F9-A4FD-C5C382FE5A14}" DTS:ExecutableType="Microsoft.Package" DTS:LastModifiedProductVersion="17.0.1016.0" DTS:LocaleID="1033" DTS:ObjectName="Load_Dim_Geography" DTS:PackageType="5" DTS:ProtectionLevel="0" DTS:VersionBuild="1" DTS:VersionGUID="{373F961D-3288-514A-80BC-057A8EAFB410}">
+<DTS:Property DTS:Name="PackageFormatVersion">8</DTS:Property>
+<DTS:Variables>
+<DTS:Variable DTS:CreationName="" DTS:DTSID="{AC1DB73C-8F86-5638-9412-7F1E5E155CCC}" DTS:IncludeInDebugDump="6789" DTS:Namespace="User" DTS:ObjectName="RowsRead">
+<DTS:VariableValue DTS:DataType="3">0</DTS:VariableValue>
+</DTS:Variable>
+</DTS:Variables>
+<DTS:Executables>
+<DTS:Executable DTS:refId="Package\Ensure Unknown Member" DTS:CreationName="Microsoft.ExecuteSQLTask" DTS:Description="Execute SQL Task" DTS:DTSID="{B352CE6C-874F-509D-A14A-62F32CECB6F5}" DTS:ExecutableType="Microsoft.ExecuteSQLTask" DTS:LocaleID="-1" DTS:ObjectName="Ensure Unknown Member" DTS:ThreadHint="0">
+<DTS:Variables />
+<DTS:ObjectData>
+<SQLTask:SqlTaskData SQLTask:Connection="{BC500153-9706-542B-8405-75DE92B95F0B}" SQLTask:SqlStatementSource="SET XACT_ABORT ON;&#10;&#10;IF NOT EXISTS (SELECT 1 FROM dbo.Dim_Geography WHERE geography_key = -1)&#10;BEGIN&#10;  SET IDENTITY_INSERT dbo.Dim_Geography ON;&#10;&#10;  INSERT INTO dbo.Dim_Geography (geography_key, zip_code_prefix, city, state, region, latitude, longitude, has_coordinates)&#10;  VALUES (-1, '00000', N'Unknown', 'XX', 'Unknown', NULL, NULL, 0);&#10;&#10;  SET IDENTITY_INSERT dbo.Dim_Geography OFF;&#10;END;" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask" />
+</DTS:ObjectData>
+</DTS:Executable>
+<DTS:Executable DTS:refId="Package\Clear Dimension" DTS:CreationName="Microsoft.ExecuteSQLTask" DTS:Description="Execute SQL Task" DTS:DTSID="{C9D4E51F-B3BC-5D94-A25A-7D3447D727F0}" DTS:ExecutableType="Microsoft.ExecuteSQLTask" DTS:LocaleID="-1" DTS:ObjectName="Clear Dimension" DTS:ThreadHint="0">
+<DTS:Variables />
+<DTS:ObjectData>
+<SQLTask:SqlTaskData SQLTask:Connection="{BC500153-9706-542B-8405-75DE92B95F0B}" SQLTask:SqlStatementSource="SET XACT_ABORT ON;&#10;&#10;IF NOT EXISTS (SELECT 1 FROM Olist_Staging.dbo.stg_customers)&#10;  THROW 50001, 'Staging table stg_customers is empty. Nothing was deleted.', 1;&#10;&#10;IF NOT EXISTS (SELECT 1 FROM Olist_Staging.dbo.stg_sellers)&#10;  THROW 50001, 'Staging table stg_sellers is empty. Nothing was deleted.', 1;&#10;&#10;IF NOT EXISTS (SELECT 1 FROM Olist_Staging.dbo.stg_geolocation)&#10;  THROW 50001, 'Staging table stg_geolocation is empty. Nothing was deleted.', 1;&#10;&#10;BEGIN TRANSACTION;&#10;&#10;IF OBJECT_ID(N'dbo.Fact_Sales', N'U') IS NOT NULL&#10;  DELETE FROM dbo.Fact_Sales;&#10;&#10;DELETE FROM dbo.Dim_Geography WHERE geography_key &lt;&gt; -1;&#10;&#10;DBCC CHECKIDENT ('dbo.Dim_Geography', RESEED, 0) WITH NO_INFOMSGS;&#10;&#10;COMMIT TRANSACTION;" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask" />
+</DTS:ObjectData>
+</DTS:Executable>
+<DTS:Executable DTS:refId="Package\Data Flow Task" DTS:CreationName="Microsoft.Pipeline" DTS:Description="Data Flow Task" DTS:DTSID="{5DE1AD59-75F0-53B6-9B6A-5BB370D28FBF}" DTS:ExecutableType="Microsoft.Pipeline" DTS:LocaleID="-1" DTS:ObjectName="Data Flow Task">
+<DTS:Variables />
+<DTS:ObjectData>
+<pipeline version="1">
+<components>
+<component refId="Package\Data Flow Task\OLE DB Source" componentClassID="Microsoft.OLEDBSource" contactInfo="OLE DB Source;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;7" description="OLE DB Source" name="OLE DB Source" usesDispositions="true" version="7">
+<properties>
+<property dataType="System.Int32" name="CommandTimeout">0</property>
+<property dataType="System.String" name="OpenRowset"></property>
+<property dataType="System.String" name="OpenRowsetVariable"></property>
+<property dataType="System.String" name="SqlCommand" UITypeEditor="Microsoft.DataTransformationServices.Controls.ModalMultilineStringEditor">WITH cust AS (
+  SELECT
+    LTRIM(RTRIM(customer_zip_code_prefix)) AS zip,
+    LOWER(LTRIM(RTRIM(customer_city))) AS city,
+    UPPER(LTRIM(RTRIM(customer_state))) AS state,
+    COUNT(*) AS record_count
+  FROM dbo.stg_customers
+  WHERE NULLIF(LTRIM(RTRIM(customer_zip_code_prefix)), '') IS NOT NULL
+  GROUP BY
+    LTRIM(RTRIM(customer_zip_code_prefix)),
+    LOWER(LTRIM(RTRIM(customer_city))),
+    UPPER(LTRIM(RTRIM(customer_state)))
+),
+cust_ranked AS (
+  SELECT
+    zip, city, state,
+    ROW_NUMBER() OVER (PARTITION BY zip ORDER BY record_count DESC, city, state) AS rn
+  FROM cust
+),
+geo AS (
+  SELECT
+    LTRIM(RTRIM(geolocation_zip_code_prefix)) AS zip,
+    LOWER(LTRIM(RTRIM(geolocation_city))) AS city,
+    UPPER(LTRIM(RTRIM(geolocation_state))) AS state,
+    COUNT(*) AS record_count
+  FROM dbo.stg_geolocation
+  WHERE NULLIF(LTRIM(RTRIM(geolocation_zip_code_prefix)), '') IS NOT NULL
+  GROUP BY
+    LTRIM(RTRIM(geolocation_zip_code_prefix)),
+    LOWER(LTRIM(RTRIM(geolocation_city))),
+    UPPER(LTRIM(RTRIM(geolocation_state)))
+),
+geo_ranked AS (
+  SELECT
+    zip, city, state,
+    ROW_NUMBER() OVER (PARTITION BY zip ORDER BY record_count DESC, city, state) AS rn
+  FROM geo
+),
+sel AS (
+  SELECT
+    LTRIM(RTRIM(seller_zip_code_prefix)) AS zip,
+    LOWER(LTRIM(RTRIM(seller_city))) AS city,
+    UPPER(LTRIM(RTRIM(seller_state))) AS state,
+    COUNT(*) AS record_count
+  FROM dbo.stg_sellers
+  WHERE NULLIF(LTRIM(RTRIM(seller_zip_code_prefix)), '') IS NOT NULL
+  GROUP BY
+    LTRIM(RTRIM(seller_zip_code_prefix)),
+    LOWER(LTRIM(RTRIM(seller_city))),
+    UPPER(LTRIM(RTRIM(seller_state)))
+),
+sel_ranked AS (
+  SELECT
+    zip, city, state,
+    ROW_NUMBER() OVER (PARTITION BY zip ORDER BY record_count DESC, city, state) AS rn
+  FROM sel
+),
+coords_raw AS (
+  SELECT
+    LTRIM(RTRIM(geolocation_zip_code_prefix)) AS zip,
+    TRY_CONVERT(DECIMAL(9,6), LTRIM(RTRIM(geolocation_lat))) AS latitude,
+    TRY_CONVERT(DECIMAL(9,6), LTRIM(RTRIM(geolocation_lng))) AS longitude
+  FROM dbo.stg_geolocation
+),
+coords AS (
+  SELECT
+    zip,
+    CAST(AVG(latitude) AS DECIMAL(9,6)) AS latitude,
+    CAST(AVG(longitude) AS DECIMAL(9,6)) AS longitude
+  FROM coords_raw
+  WHERE latitude BETWEEN -33.8 AND 5.3
+    AND longitude BETWEEN -74.0 AND -34.7
+  GROUP BY zip
+),
+zips AS (
+  SELECT LTRIM(RTRIM(customer_zip_code_prefix)) AS zip
+  FROM dbo.stg_customers
+  WHERE NULLIF(LTRIM(RTRIM(customer_zip_code_prefix)), '') IS NOT NULL
+  UNION
+  SELECT LTRIM(RTRIM(seller_zip_code_prefix))
+  FROM dbo.stg_sellers
+  WHERE NULLIF(LTRIM(RTRIM(seller_zip_code_prefix)), '') IS NOT NULL
+  UNION
+  SELECT LTRIM(RTRIM(geolocation_zip_code_prefix))
+  FROM dbo.stg_geolocation
+  WHERE NULLIF(LTRIM(RTRIM(geolocation_zip_code_prefix)), '') IS NOT NULL
+)
+SELECT
+  CAST(RIGHT('00000' + z.zip, 5) AS CHAR(5)) AS zip_code_prefix,
+  CAST(COALESCE(c.city, g.city, s.city, N'unknown') AS NVARCHAR(100)) AS city,
+  CAST(COALESCE(c.state, g.state, s.state, 'XX') AS CHAR(2)) AS state,
+  k.latitude,
+  k.longitude
+FROM zips AS z
+LEFT JOIN cust_ranked AS c ON c.zip = z.zip AND c.rn = 1
+LEFT JOIN geo_ranked AS g ON g.zip = z.zip AND g.rn = 1
+LEFT JOIN sel_ranked AS s ON s.zip = z.zip AND s.rn = 1
+LEFT JOIN coords AS k ON k.zip = z.zip</property>
+<property dataType="System.String" name="SqlCommandVariable"></property>
+<property dataType="System.Int32" name="DefaultCodePage">1252</property>
+<property dataType="System.Boolean" name="AlwaysUseDefaultCodePage">false</property>
+<property dataType="System.Int32" name="AccessMode" typeConverter="AccessMode">2</property>
+<property dataType="System.String" name="ParameterMapping"></property>
+</properties>
+<connections>
+<connection refId="Package\Data Flow Task\OLE DB Source.Connections[OleDbConnection]" connectionManagerID="{2F8BB361-1A66-50C4-9887-9D5186254340}:external" connectionManagerRefId="Project.ConnectionManagers[Olist_Staging]" name="OleDbConnection" />
+</connections>
+<outputs>
+<output refId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output]" name="OLE DB Source Output">
+<outputColumns>
+<outputColumn refId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[zip_code_prefix]" codePage="1252" dataType="str" length="5" errorOrTruncationOperation="Conversion" errorRowDisposition="FailComponent" externalMetadataColumnId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].ExternalColumns[zip_code_prefix]" lineageId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[zip_code_prefix]" name="zip_code_prefix" truncationRowDisposition="FailComponent" />
+<outputColumn refId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[city]" dataType="wstr" length="100" errorOrTruncationOperation="Conversion" errorRowDisposition="FailComponent" externalMetadataColumnId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].ExternalColumns[city]" lineageId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[city]" name="city" truncationRowDisposition="FailComponent" />
+<outputColumn refId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[state]" codePage="1252" dataType="str" length="2" errorOrTruncationOperation="Conversion" errorRowDisposition="FailComponent" externalMetadataColumnId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].ExternalColumns[state]" lineageId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[state]" name="state" truncationRowDisposition="FailComponent" />
+<outputColumn refId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[latitude]" dataType="numeric" precision="9" scale="6" errorOrTruncationOperation="Conversion" errorRowDisposition="FailComponent" externalMetadataColumnId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].ExternalColumns[latitude]" lineageId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[latitude]" name="latitude" truncationRowDisposition="FailComponent" />
+<outputColumn refId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[longitude]" dataType="numeric" precision="9" scale="6" errorOrTruncationOperation="Conversion" errorRowDisposition="FailComponent" externalMetadataColumnId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].ExternalColumns[longitude]" lineageId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[longitude]" name="longitude" truncationRowDisposition="FailComponent" />
+</outputColumns>
+<externalMetadataColumns isUsed="True">
+<externalMetadataColumn refId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].ExternalColumns[zip_code_prefix]" codePage="1252" dataType="str" length="5" name="zip_code_prefix" />
+<externalMetadataColumn refId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].ExternalColumns[city]" dataType="wstr" length="100" name="city" />
+<externalMetadataColumn refId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].ExternalColumns[state]" codePage="1252" dataType="str" length="2" name="state" />
+<externalMetadataColumn refId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].ExternalColumns[latitude]" dataType="numeric" precision="9" scale="6" name="latitude" />
+<externalMetadataColumn refId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].ExternalColumns[longitude]" dataType="numeric" precision="9" scale="6" name="longitude" />
+</externalMetadataColumns>
+</output>
+<output refId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Error Output]" isErrorOut="true" name="OLE DB Source Error Output">
+<outputColumns>
+<outputColumn refId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Error Output].Columns[zip_code_prefix]" codePage="1252" dataType="str" length="5" lineageId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Error Output].Columns[zip_code_prefix]" name="zip_code_prefix" />
+<outputColumn refId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Error Output].Columns[city]" dataType="wstr" length="100" lineageId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Error Output].Columns[city]" name="city" />
+<outputColumn refId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Error Output].Columns[state]" codePage="1252" dataType="str" length="2" lineageId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Error Output].Columns[state]" name="state" />
+<outputColumn refId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Error Output].Columns[latitude]" dataType="numeric" precision="9" scale="6" lineageId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Error Output].Columns[latitude]" name="latitude" />
+<outputColumn refId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Error Output].Columns[longitude]" dataType="numeric" precision="9" scale="6" lineageId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Error Output].Columns[longitude]" name="longitude" />
+<outputColumn refId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Error Output].Columns[ErrorCode]" dataType="i4" lineageId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Error Output].Columns[ErrorCode]" name="ErrorCode" specialFlags="1" />
+<outputColumn refId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Error Output].Columns[ErrorColumn]" dataType="i4" lineageId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Error Output].Columns[ErrorColumn]" name="ErrorColumn" specialFlags="2" />
+</outputColumns>
+<externalMetadataColumns />
+</output>
+</outputs>
+</component>
+<component refId="Package\Data Flow Task\Count Rows Read" componentClassID="Microsoft.RowCount" contactInfo="Row Count;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;0" name="Count Rows Read">
+<properties>
+<property dataType="System.String" name="VariableName">User::RowsRead</property>
+</properties>
+<inputs>
+<input refId="Package\Data Flow Task\Count Rows Read.Inputs[Row Count Input 1]" hasSideEffects="true" name="Row Count Input 1" />
+</inputs>
+<outputs>
+<output refId="Package\Data Flow Task\Count Rows Read.Outputs[Row Count Output 1]" name="Row Count Output 1" synchronousInputId="Package\Data Flow Task\Count Rows Read.Inputs[Row Count Input 1]" />
+</outputs>
+</component>
+<component refId="Package\Data Flow Task\Derive Region and Flag" componentClassID="Microsoft.DerivedColumn" contactInfo="Derived Column;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;0" name="Derive Region and Flag" usesDispositions="true">
+<inputs>
+<input refId="Package\Data Flow Task\Derive Region and Flag.Inputs[Derived Column Input]" name="Derived Column Input">
+<inputColumns>
+<inputColumn refId="Package\Data Flow Task\Derive Region and Flag.Inputs[Derived Column Input].Columns[state]" cachedDataType="str" cachedName="state" cachedCodepage="1252" cachedLength="2" lineageId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[state]" />
+<inputColumn refId="Package\Data Flow Task\Derive Region and Flag.Inputs[Derived Column Input].Columns[latitude]" cachedDataType="numeric" cachedName="latitude" cachedPrecision="9" cachedScale="6" lineageId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[latitude]" />
+<inputColumn refId="Package\Data Flow Task\Derive Region and Flag.Inputs[Derived Column Input].Columns[longitude]" cachedDataType="numeric" cachedName="longitude" cachedPrecision="9" cachedScale="6" lineageId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[longitude]" />
+</inputColumns>
+<externalMetadataColumns />
+</input>
+</inputs>
+<outputs>
+<output refId="Package\Data Flow Task\Derive Region and Flag.Outputs[Derived Column Output]" exclusionGroup="1" name="Derived Column Output" synchronousInputId="Package\Data Flow Task\Derive Region and Flag.Inputs[Derived Column Input]">
+<outputColumns>
+<outputColumn refId="Package\Data Flow Task\Derive Region and Flag.Outputs[Derived Column Output].Columns[region]" codePage="1252" dataType="str" length="20" errorOrTruncationOperation="Computation" errorRowDisposition="FailComponent" lineageId="Package\Data Flow Task\Derive Region and Flag.Outputs[Derived Column Output].Columns[region]" name="region" truncationRowDisposition="FailComponent">
+<properties>
+<property dataType="System.String" name="Expression" containsID="true">(DT_STR,20,1252)((#{Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[state]} == "AC" || #{Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[state]} == "AP" || #{Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[state]} == "AM" || #{Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[state]} == "PA" || #{Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[state]} == "RO" || #{Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[state]} == "RR" || #{Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[state]} == "TO") ? "North" : (#{Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[state]} == "AL" || #{Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[state]} == "BA" || #{Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[state]} == "CE" || #{Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[state]} == "MA" || #{Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[state]} == "PB" || #{Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[state]} == "PE" || #{Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[state]} == "PI" || #{Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[state]} == "RN" || #{Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[state]} == "SE") ? "Northeast" : (#{Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[state]} == "DF" || #{Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[state]} == "GO" || #{Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[state]} == "MT" || #{Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[state]} == "MS") ? "Central-West" : (#{Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[state]} == "ES" || #{Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[state]} == "MG" || #{Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[state]} == "RJ" || #{Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[state]} == "SP") ? "Southeast" : (#{Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[state]} == "PR" || #{Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[state]} == "RS" || #{Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[state]} == "SC") ? "South" : "Unknown")</property>
+<property dataType="System.String" name="FriendlyExpression" containsID="true" expressionType="Notify">(DT_STR,20,1252)((state == "AC" || state == "AP" || state == "AM" || state == "PA" || state == "RO" || state == "RR" || state == "TO") ? "North" : (state == "AL" || state == "BA" || state == "CE" || state == "MA" || state == "PB" || state == "PE" || state == "PI" || state == "RN" || state == "SE") ? "Northeast" : (state == "DF" || state == "GO" || state == "MT" || state == "MS") ? "Central-West" : (state == "ES" || state == "MG" || state == "RJ" || state == "SP") ? "Southeast" : (state == "PR" || state == "RS" || state == "SC") ? "South" : "Unknown")</property>
+</properties>
+</outputColumn>
+<outputColumn refId="Package\Data Flow Task\Derive Region and Flag.Outputs[Derived Column Output].Columns[has_coordinates]" dataType="bool" errorOrTruncationOperation="Computation" errorRowDisposition="FailComponent" lineageId="Package\Data Flow Task\Derive Region and Flag.Outputs[Derived Column Output].Columns[has_coordinates]" name="has_coordinates" truncationRowDisposition="FailComponent">
+<properties>
+<property dataType="System.String" name="Expression" containsID="true">!ISNULL(#{Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[latitude]}) &amp;&amp; !ISNULL(#{Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[longitude]})</property>
+<property dataType="System.String" name="FriendlyExpression" containsID="true" expressionType="Notify">!ISNULL(latitude) &amp;&amp; !ISNULL(longitude)</property>
+</properties>
+</outputColumn>
+</outputColumns>
+<externalMetadataColumns />
+</output>
+<output refId="Package\Data Flow Task\Derive Region and Flag.Outputs[Derived Column Error Output]" exclusionGroup="1" isErrorOut="true" name="Derived Column Error Output" synchronousInputId="Package\Data Flow Task\Derive Region and Flag.Inputs[Derived Column Input]">
+<outputColumns>
+<outputColumn refId="Package\Data Flow Task\Derive Region and Flag.Outputs[Derived Column Error Output].Columns[ErrorCode]" dataType="i4" lineageId="Package\Data Flow Task\Derive Region and Flag.Outputs[Derived Column Error Output].Columns[ErrorCode]" name="ErrorCode" specialFlags="1" />
+<outputColumn refId="Package\Data Flow Task\Derive Region and Flag.Outputs[Derived Column Error Output].Columns[ErrorColumn]" dataType="i4" lineageId="Package\Data Flow Task\Derive Region and Flag.Outputs[Derived Column Error Output].Columns[ErrorColumn]" name="ErrorColumn" specialFlags="2" />
+</outputColumns>
+<externalMetadataColumns />
+</output>
+</outputs>
+</component>
+<component refId="Package\Data Flow Task\OLE DB Destination" componentClassID="Microsoft.OLEDBDestination" contactInfo="OLE DB Destination;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;4" description="OLE DB Destination" name="OLE DB Destination" usesDispositions="true" version="4">
+<properties>
+<property dataType="System.Int32" name="CommandTimeout">0</property>
+<property dataType="System.String" name="OpenRowset">[dbo].[Dim_Geography]</property>
+<property dataType="System.String" name="OpenRowsetVariable"></property>
+<property dataType="System.String" name="SqlCommand" UITypeEditor="Microsoft.DataTransformationServices.Controls.ModalMultilineStringEditor"></property>
+<property dataType="System.Int32" name="DefaultCodePage">1252</property>
+<property dataType="System.Boolean" name="AlwaysUseDefaultCodePage">false</property>
+<property dataType="System.Int32" name="AccessMode" typeConverter="AccessMode">3</property>
+<property dataType="System.Boolean" name="FastLoadKeepIdentity">false</property>
+<property dataType="System.Boolean" name="FastLoadKeepNulls">false</property>
+<property dataType="System.String" name="FastLoadOptions">TABLOCK,CHECK_CONSTRAINTS</property>
+<property dataType="System.Int32" name="FastLoadMaxInsertCommitSize">2147483647</property>
+</properties>
+<connections>
+<connection refId="Package\Data Flow Task\OLE DB Destination.Connections[OleDbConnection]" connectionManagerID="{BC500153-9706-542B-8405-75DE92B95F0B}:external" connectionManagerRefId="Project.ConnectionManagers[Olist_DW]" name="OleDbConnection" />
+</connections>
+<inputs>
+<input refId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input]" errorOrTruncationOperation="Insert" errorRowDisposition="FailComponent" hasSideEffects="true" name="OLE DB Destination Input">
+<inputColumns>
+<inputColumn refId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input].Columns[zip_code_prefix]" cachedDataType="str" cachedName="zip_code_prefix" cachedCodepage="1252" cachedLength="5" externalMetadataColumnId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input].ExternalColumns[zip_code_prefix]" lineageId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[zip_code_prefix]" />
+<inputColumn refId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input].Columns[city]" cachedDataType="wstr" cachedName="city" cachedLength="100" externalMetadataColumnId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input].ExternalColumns[city]" lineageId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[city]" />
+<inputColumn refId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input].Columns[state]" cachedDataType="str" cachedName="state" cachedCodepage="1252" cachedLength="2" externalMetadataColumnId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input].ExternalColumns[state]" lineageId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[state]" />
+<inputColumn refId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input].Columns[region]" cachedDataType="str" cachedName="region" cachedCodepage="1252" cachedLength="20" externalMetadataColumnId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input].ExternalColumns[region]" lineageId="Package\Data Flow Task\Derive Region and Flag.Outputs[Derived Column Output].Columns[region]" />
+<inputColumn refId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input].Columns[latitude]" cachedDataType="numeric" cachedName="latitude" cachedPrecision="9" cachedScale="6" externalMetadataColumnId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input].ExternalColumns[latitude]" lineageId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[latitude]" />
+<inputColumn refId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input].Columns[longitude]" cachedDataType="numeric" cachedName="longitude" cachedPrecision="9" cachedScale="6" externalMetadataColumnId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input].ExternalColumns[longitude]" lineageId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[longitude]" />
+<inputColumn refId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input].Columns[has_coordinates]" cachedDataType="bool" cachedName="has_coordinates" externalMetadataColumnId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input].ExternalColumns[has_coordinates]" lineageId="Package\Data Flow Task\Derive Region and Flag.Outputs[Derived Column Output].Columns[has_coordinates]" />
+</inputColumns>
+<externalMetadataColumns isUsed="True">
+<externalMetadataColumn refId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input].ExternalColumns[geography_key]" dataType="i4" name="geography_key" />
+<externalMetadataColumn refId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input].ExternalColumns[zip_code_prefix]" codePage="1252" dataType="str" length="5" name="zip_code_prefix" />
+<externalMetadataColumn refId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input].ExternalColumns[city]" dataType="wstr" length="100" name="city" />
+<externalMetadataColumn refId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input].ExternalColumns[state]" codePage="1252" dataType="str" length="2" name="state" />
+<externalMetadataColumn refId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input].ExternalColumns[region]" codePage="1252" dataType="str" length="20" name="region" />
+<externalMetadataColumn refId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input].ExternalColumns[latitude]" dataType="numeric" precision="9" scale="6" name="latitude" />
+<externalMetadataColumn refId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input].ExternalColumns[longitude]" dataType="numeric" precision="9" scale="6" name="longitude" />
+<externalMetadataColumn refId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input].ExternalColumns[has_coordinates]" dataType="bool" name="has_coordinates" />
+<externalMetadataColumn refId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input].ExternalColumns[etl_load_date]" dataType="dbTimeStamp2" scale="7" name="etl_load_date" />
+</externalMetadataColumns>
+</input>
+</inputs>
+<outputs>
+<output refId="Package\Data Flow Task\OLE DB Destination.Outputs[OLE DB Destination Error Output]" exclusionGroup="1" isErrorOut="true" name="OLE DB Destination Error Output" synchronousInputId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input]">
+<outputColumns>
+<outputColumn refId="Package\Data Flow Task\OLE DB Destination.Outputs[OLE DB Destination Error Output].Columns[ErrorCode]" dataType="i4" lineageId="Package\Data Flow Task\OLE DB Destination.Outputs[OLE DB Destination Error Output].Columns[ErrorCode]" name="ErrorCode" specialFlags="1" />
+<outputColumn refId="Package\Data Flow Task\OLE DB Destination.Outputs[OLE DB Destination Error Output].Columns[ErrorColumn]" dataType="i4" lineageId="Package\Data Flow Task\OLE DB Destination.Outputs[OLE DB Destination Error Output].Columns[ErrorColumn]" name="ErrorColumn" specialFlags="2" />
+</outputColumns>
+<externalMetadataColumns />
+</output>
+</outputs>
+</component>
+</components>
+<paths>
+<path refId="Package\Data Flow Task.Paths[OLE DB Source Output]" endId="Package\Data Flow Task\Count Rows Read.Inputs[Row Count Input 1]" name="OLE DB Source Output" startId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output]" />
+<path refId="Package\Data Flow Task.Paths[Row Count Output 1]" endId="Package\Data Flow Task\Derive Region and Flag.Inputs[Derived Column Input]" name="Row Count Output 1" startId="Package\Data Flow Task\Count Rows Read.Outputs[Row Count Output 1]" />
+<path refId="Package\Data Flow Task.Paths[Derived Column Output]" endId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input]" name="Derived Column Output" startId="Package\Data Flow Task\Derive Region and Flag.Outputs[Derived Column Output]" />
+</paths>
+</pipeline>
+</DTS:ObjectData>
+</DTS:Executable>
+<DTS:Executable DTS:refId="Package\Log Row Counts" DTS:CreationName="Microsoft.ExecuteSQLTask" DTS:Description="Execute SQL Task" DTS:DTSID="{E9962EA8-0160-54B8-A1DE-BBEB71A7C6D4}" DTS:ExecutableType="Microsoft.ExecuteSQLTask" DTS:LocaleID="-1" DTS:ObjectName="Log Row Counts" DTS:ThreadHint="0">
+<DTS:Variables />
+<DTS:ObjectData>
+<SQLTask:SqlTaskData SQLTask:Connection="{BC500153-9706-542B-8405-75DE92B95F0B}" SQLTask:SqlStatementSource="EXEC dbo.usp_Etl_LogDimension @package_name = ?, @rows_read = ?, @table_name = N'Dim_Geography';" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask">
+<SQLTask:ParameterBinding SQLTask:ParameterName="0" SQLTask:DtsVariableName="System::PackageName" SQLTask:ParameterDirection="Input" SQLTask:DataType="130" SQLTask:ParameterSize="-1" />
+<SQLTask:ParameterBinding SQLTask:ParameterName="1" SQLTask:DtsVariableName="User::RowsRead" SQLTask:ParameterDirection="Input" SQLTask:DataType="3" SQLTask:ParameterSize="-1" />
+</SQLTask:SqlTaskData>
+</DTS:ObjectData>
+</DTS:Executable>
+</DTS:Executables>
+<DTS:PrecedenceConstraints>
+<DTS:PrecedenceConstraint DTS:refId="Package.PrecedenceConstraints[Constraint 1]" DTS:CreationName="" DTS:DTSID="{B07D7304-D30E-532D-8C57-3F1FB8F0029B}" DTS:From="Package\Ensure Unknown Member" DTS:LogicalAnd="True" DTS:ObjectName="Constraint 1" DTS:To="Package\Clear Dimension" />
+<DTS:PrecedenceConstraint DTS:refId="Package.PrecedenceConstraints[Constraint 2]" DTS:CreationName="" DTS:DTSID="{6FD9322E-76FF-5250-A4E9-B0C3B78A0DE1}" DTS:From="Package\Clear Dimension" DTS:LogicalAnd="True" DTS:ObjectName="Constraint 2" DTS:To="Package\Data Flow Task" />
+<DTS:PrecedenceConstraint DTS:refId="Package.PrecedenceConstraints[Constraint 3]" DTS:CreationName="" DTS:DTSID="{D7BDB2ED-FA27-5E8E-A13E-2662998BD90B}" DTS:From="Package\Data Flow Task" DTS:LogicalAnd="True" DTS:ObjectName="Constraint 3" DTS:To="Package\Log Row Counts" />
+</DTS:PrecedenceConstraints>
+<DTS:EventHandlers>
+<DTS:EventHandler DTS:refId="Package.EventHandlers[OnError]" DTS:CreationName="OnError" DTS:DTSID="{A09CB991-2FAC-5C5B-9ECC-26C4CA035C86}" DTS:EventName="OnError" DTS:LocaleID="-1">
+<DTS:Variables>
+<DTS:Variable DTS:CreationName="" DTS:Description="The propagate property of the event" DTS:DTSID="{3BF38CC8-FF67-55F1-9E9E-E119FA24CE4E}" DTS:IncludeInDebugDump="6789" DTS:Namespace="System" DTS:ObjectName="Propagate">
+<DTS:VariableValue DTS:DataType="11">-1</DTS:VariableValue>
+</DTS:Variable>
+</DTS:Variables>
+<DTS:Executables>
+<DTS:Executable DTS:refId="Package.EventHandlers[OnError]\Log Error" DTS:CreationName="Microsoft.ExecuteSQLTask" DTS:Description="Execute SQL Task" DTS:DTSID="{A996B594-EE6B-5C3B-8540-F40F0BF2D037}" DTS:ExecutableType="Microsoft.ExecuteSQLTask" DTS:LocaleID="-1" DTS:ObjectName="Log Error" DTS:ThreadHint="0">
+<DTS:Variables />
+<DTS:ObjectData>
+<SQLTask:SqlTaskData SQLTask:Connection="{BC500153-9706-542B-8405-75DE92B95F0B}" SQLTask:SqlStatementSource="EXEC dbo.usp_Etl_LogError @package_name = ?, @source_name = ?, @error_message = ?;" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask">
+<SQLTask:ParameterBinding SQLTask:ParameterName="0" SQLTask:DtsVariableName="System::PackageName" SQLTask:ParameterDirection="Input" SQLTask:DataType="130" SQLTask:ParameterSize="-1" />
+<SQLTask:ParameterBinding SQLTask:ParameterName="1" SQLTask:DtsVariableName="System::SourceName" SQLTask:ParameterDirection="Input" SQLTask:DataType="130" SQLTask:ParameterSize="-1" />
+<SQLTask:ParameterBinding SQLTask:ParameterName="2" SQLTask:DtsVariableName="System::ErrorDescription" SQLTask:ParameterDirection="Input" SQLTask:DataType="130" SQLTask:ParameterSize="-1" />
+</SQLTask:SqlTaskData>
+</DTS:ObjectData>
+</DTS:Executable>
+</DTS:Executables>
+</DTS:EventHandler>
+</DTS:EventHandlers>
+<DTS:DesignTimeProperties><![CDATA[<?xml version="1.0"?>
+<Objects Version="8">
+<Package design-time-name="Package">
+<LayoutInfo>
+<GraphLayout Capacity="16" xmlns="clr-namespace:Microsoft.SqlServer.IntegrationServices.Designer.Model.Serialization;assembly=Microsoft.SqlServer.IntegrationServices.Graph">
+<NodeLayout Size="230,42" Id="Package\Ensure Unknown Member" TopLeft="200,40" />
+<NodeLayout Size="230,42" Id="Package\Clear Dimension" TopLeft="200,130" />
+<NodeLayout Size="230,42" Id="Package\Data Flow Task" TopLeft="200,220" />
+<NodeLayout Size="230,42" Id="Package\Log Row Counts" TopLeft="200,310" />
+</GraphLayout>
+</LayoutInfo>
+</Package>
+<TaskHost design-time-name="Package\Data Flow Task">
+<LayoutInfo>
+<GraphLayout Capacity="16" xmlns="clr-namespace:Microsoft.SqlServer.IntegrationServices.Designer.Model.Serialization;assembly=Microsoft.SqlServer.IntegrationServices.Graph">
+<NodeLayout Size="230,42" Id="Package\Data Flow Task\OLE DB Source" TopLeft="200,40" />
+<NodeLayout Size="230,42" Id="Package\Data Flow Task\Count Rows Read" TopLeft="200,130" />
+<NodeLayout Size="230,42" Id="Package\Data Flow Task\Derive Region and Flag" TopLeft="200,220" />
+<NodeLayout Size="230,42" Id="Package\Data Flow Task\OLE DB Destination" TopLeft="200,310" />
+</GraphLayout>
+</LayoutInfo>
+</TaskHost>
+</Objects>]]></DTS:DesignTimeProperties>
+</DTS:Executable>

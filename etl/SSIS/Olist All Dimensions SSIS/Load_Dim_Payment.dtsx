@@ -1,0 +1,185 @@
+﻿<?xml version="1.0"?>
+<DTS:Executable xmlns:DTS="www.microsoft.com/SqlServer/Dts" DTS:refId="Package" DTS:CreationDate="12/9/2026 12:00:00 AM" DTS:CreationName="Microsoft.Package" DTS:CreatorComputerName="MOHAMEDALHAMEDI" DTS:CreatorName="MOHAMEDALHAMEDI\asus" DTS:DTSID="{6E50424A-B084-4EC3-B9B6-A4EB3543EC7B}" DTS:ExecutableType="Microsoft.Package" DTS:LastModifiedProductVersion="17.0.1016.0" DTS:LocaleID="1033" DTS:ObjectName="Load_Dim_Payment" DTS:PackageType="5" DTS:ProtectionLevel="0" DTS:VersionBuild="1" DTS:VersionGUID="{69876D46-6228-508E-8F1D-81A7E213C610}">
+<DTS:Property DTS:Name="PackageFormatVersion">8</DTS:Property>
+<DTS:Variables>
+<DTS:Variable DTS:CreationName="" DTS:DTSID="{AD551EEC-BBA8-580E-A098-AB93A471817B}" DTS:IncludeInDebugDump="6789" DTS:Namespace="User" DTS:ObjectName="RowsRead">
+<DTS:VariableValue DTS:DataType="3">0</DTS:VariableValue>
+</DTS:Variable>
+</DTS:Variables>
+<DTS:Executables>
+<DTS:Executable DTS:refId="Package\Ensure Unknown Member" DTS:CreationName="Microsoft.ExecuteSQLTask" DTS:Description="Execute SQL Task" DTS:DTSID="{5BACEDE0-4C07-55C6-A5F9-3EC4211370E1}" DTS:ExecutableType="Microsoft.ExecuteSQLTask" DTS:LocaleID="-1" DTS:ObjectName="Ensure Unknown Member" DTS:ThreadHint="0">
+<DTS:Variables />
+<DTS:ObjectData>
+<SQLTask:SqlTaskData SQLTask:Connection="{BC500153-9706-542B-8405-75DE92B95F0B}" SQLTask:SqlStatementSource="SET XACT_ABORT ON;&#10;&#10;IF NOT EXISTS (SELECT 1 FROM dbo.Dim_Payment WHERE payment_key = -1)&#10;BEGIN&#10;  SET IDENTITY_INSERT dbo.Dim_Payment ON;&#10;&#10;  INSERT INTO dbo.Dim_Payment (payment_key, payment_type, payment_installments)&#10;  VALUES (-1, 'unknown', 0);&#10;&#10;  SET IDENTITY_INSERT dbo.Dim_Payment OFF;&#10;END;" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask" />
+</DTS:ObjectData>
+</DTS:Executable>
+<DTS:Executable DTS:refId="Package\Clear Dimension" DTS:CreationName="Microsoft.ExecuteSQLTask" DTS:Description="Execute SQL Task" DTS:DTSID="{BEC4F8F6-381E-5F74-BCDE-647C0DDB3647}" DTS:ExecutableType="Microsoft.ExecuteSQLTask" DTS:LocaleID="-1" DTS:ObjectName="Clear Dimension" DTS:ThreadHint="0">
+<DTS:Variables />
+<DTS:ObjectData>
+<SQLTask:SqlTaskData SQLTask:Connection="{BC500153-9706-542B-8405-75DE92B95F0B}" SQLTask:SqlStatementSource="SET XACT_ABORT ON;&#10;&#10;IF NOT EXISTS (SELECT 1 FROM Olist_Staging.dbo.stg_order_payments)&#10;  THROW 50001, 'Staging table stg_order_payments is empty. Nothing was deleted.', 1;&#10;&#10;BEGIN TRANSACTION;&#10;&#10;IF OBJECT_ID(N'dbo.Fact_Sales', N'U') IS NOT NULL&#10;  DELETE FROM dbo.Fact_Sales;&#10;&#10;DELETE FROM dbo.Dim_Payment WHERE payment_key &lt;&gt; -1;&#10;&#10;DBCC CHECKIDENT ('dbo.Dim_Payment', RESEED, 0) WITH NO_INFOMSGS;&#10;&#10;COMMIT TRANSACTION;" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask" />
+</DTS:ObjectData>
+</DTS:Executable>
+<DTS:Executable DTS:refId="Package\Data Flow Task" DTS:CreationName="Microsoft.Pipeline" DTS:Description="Data Flow Task" DTS:DTSID="{A4EFEC94-CAFA-5EB1-A2D7-A1ED757A5826}" DTS:ExecutableType="Microsoft.Pipeline" DTS:LocaleID="-1" DTS:ObjectName="Data Flow Task">
+<DTS:Variables />
+<DTS:ObjectData>
+<pipeline version="1">
+<components>
+<component refId="Package\Data Flow Task\OLE DB Source" componentClassID="Microsoft.OLEDBSource" contactInfo="OLE DB Source;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;7" description="OLE DB Source" name="OLE DB Source" usesDispositions="true" version="7">
+<properties>
+<property dataType="System.Int32" name="CommandTimeout">0</property>
+<property dataType="System.String" name="OpenRowset"></property>
+<property dataType="System.String" name="OpenRowsetVariable"></property>
+<property dataType="System.String" name="SqlCommand" UITypeEditor="Microsoft.DataTransformationServices.Controls.ModalMultilineStringEditor">SELECT DISTINCT
+  CAST(COALESCE(NULLIF(LOWER(LTRIM(RTRIM(payment_type))), ''), 'unknown') AS VARCHAR(30)) AS payment_type,
+  COALESCE(TRY_CONVERT(INT, payment_installments), 0) AS payment_installments
+FROM dbo.stg_order_payments</property>
+<property dataType="System.String" name="SqlCommandVariable"></property>
+<property dataType="System.Int32" name="DefaultCodePage">1252</property>
+<property dataType="System.Boolean" name="AlwaysUseDefaultCodePage">false</property>
+<property dataType="System.Int32" name="AccessMode" typeConverter="AccessMode">2</property>
+<property dataType="System.String" name="ParameterMapping"></property>
+</properties>
+<connections>
+<connection refId="Package\Data Flow Task\OLE DB Source.Connections[OleDbConnection]" connectionManagerID="{2F8BB361-1A66-50C4-9887-9D5186254340}:external" connectionManagerRefId="Project.ConnectionManagers[Olist_Staging]" name="OleDbConnection" />
+</connections>
+<outputs>
+<output refId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output]" name="OLE DB Source Output">
+<outputColumns>
+<outputColumn refId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[payment_type]" codePage="1252" dataType="str" length="30" errorOrTruncationOperation="Conversion" errorRowDisposition="FailComponent" externalMetadataColumnId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].ExternalColumns[payment_type]" lineageId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[payment_type]" name="payment_type" truncationRowDisposition="FailComponent" />
+<outputColumn refId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[payment_installments]" dataType="i4" errorOrTruncationOperation="Conversion" errorRowDisposition="FailComponent" externalMetadataColumnId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].ExternalColumns[payment_installments]" lineageId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[payment_installments]" name="payment_installments" truncationRowDisposition="FailComponent" />
+</outputColumns>
+<externalMetadataColumns isUsed="True">
+<externalMetadataColumn refId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].ExternalColumns[payment_type]" codePage="1252" dataType="str" length="30" name="payment_type" />
+<externalMetadataColumn refId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].ExternalColumns[payment_installments]" dataType="i4" name="payment_installments" />
+</externalMetadataColumns>
+</output>
+<output refId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Error Output]" isErrorOut="true" name="OLE DB Source Error Output">
+<outputColumns>
+<outputColumn refId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Error Output].Columns[payment_type]" codePage="1252" dataType="str" length="30" lineageId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Error Output].Columns[payment_type]" name="payment_type" />
+<outputColumn refId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Error Output].Columns[payment_installments]" dataType="i4" lineageId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Error Output].Columns[payment_installments]" name="payment_installments" />
+<outputColumn refId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Error Output].Columns[ErrorCode]" dataType="i4" lineageId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Error Output].Columns[ErrorCode]" name="ErrorCode" specialFlags="1" />
+<outputColumn refId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Error Output].Columns[ErrorColumn]" dataType="i4" lineageId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Error Output].Columns[ErrorColumn]" name="ErrorColumn" specialFlags="2" />
+</outputColumns>
+<externalMetadataColumns />
+</output>
+</outputs>
+</component>
+<component refId="Package\Data Flow Task\Count Rows Read" componentClassID="Microsoft.RowCount" contactInfo="Row Count;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;0" name="Count Rows Read">
+<properties>
+<property dataType="System.String" name="VariableName">User::RowsRead</property>
+</properties>
+<inputs>
+<input refId="Package\Data Flow Task\Count Rows Read.Inputs[Row Count Input 1]" hasSideEffects="true" name="Row Count Input 1" />
+</inputs>
+<outputs>
+<output refId="Package\Data Flow Task\Count Rows Read.Outputs[Row Count Output 1]" name="Row Count Output 1" synchronousInputId="Package\Data Flow Task\Count Rows Read.Inputs[Row Count Input 1]" />
+</outputs>
+</component>
+<component refId="Package\Data Flow Task\OLE DB Destination" componentClassID="Microsoft.OLEDBDestination" contactInfo="OLE DB Destination;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;4" description="OLE DB Destination" name="OLE DB Destination" usesDispositions="true" version="4">
+<properties>
+<property dataType="System.Int32" name="CommandTimeout">0</property>
+<property dataType="System.String" name="OpenRowset">[dbo].[Dim_Payment]</property>
+<property dataType="System.String" name="OpenRowsetVariable"></property>
+<property dataType="System.String" name="SqlCommand" UITypeEditor="Microsoft.DataTransformationServices.Controls.ModalMultilineStringEditor"></property>
+<property dataType="System.Int32" name="DefaultCodePage">1252</property>
+<property dataType="System.Boolean" name="AlwaysUseDefaultCodePage">false</property>
+<property dataType="System.Int32" name="AccessMode" typeConverter="AccessMode">3</property>
+<property dataType="System.Boolean" name="FastLoadKeepIdentity">false</property>
+<property dataType="System.Boolean" name="FastLoadKeepNulls">false</property>
+<property dataType="System.String" name="FastLoadOptions">TABLOCK,CHECK_CONSTRAINTS</property>
+<property dataType="System.Int32" name="FastLoadMaxInsertCommitSize">2147483647</property>
+</properties>
+<connections>
+<connection refId="Package\Data Flow Task\OLE DB Destination.Connections[OleDbConnection]" connectionManagerID="{BC500153-9706-542B-8405-75DE92B95F0B}:external" connectionManagerRefId="Project.ConnectionManagers[Olist_DW]" name="OleDbConnection" />
+</connections>
+<inputs>
+<input refId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input]" errorOrTruncationOperation="Insert" errorRowDisposition="FailComponent" hasSideEffects="true" name="OLE DB Destination Input">
+<inputColumns>
+<inputColumn refId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input].Columns[payment_type]" cachedDataType="str" cachedName="payment_type" cachedCodepage="1252" cachedLength="30" externalMetadataColumnId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input].ExternalColumns[payment_type]" lineageId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[payment_type]" />
+<inputColumn refId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input].Columns[payment_installments]" cachedDataType="i4" cachedName="payment_installments" externalMetadataColumnId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input].ExternalColumns[payment_installments]" lineageId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[payment_installments]" />
+</inputColumns>
+<externalMetadataColumns isUsed="True">
+<externalMetadataColumn refId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input].ExternalColumns[payment_key]" dataType="i4" name="payment_key" />
+<externalMetadataColumn refId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input].ExternalColumns[payment_type]" codePage="1252" dataType="str" length="30" name="payment_type" />
+<externalMetadataColumn refId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input].ExternalColumns[payment_installments]" dataType="i4" name="payment_installments" />
+<externalMetadataColumn refId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input].ExternalColumns[etl_load_date]" dataType="dbTimeStamp2" scale="7" name="etl_load_date" />
+</externalMetadataColumns>
+</input>
+</inputs>
+<outputs>
+<output refId="Package\Data Flow Task\OLE DB Destination.Outputs[OLE DB Destination Error Output]" exclusionGroup="1" isErrorOut="true" name="OLE DB Destination Error Output" synchronousInputId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input]">
+<outputColumns>
+<outputColumn refId="Package\Data Flow Task\OLE DB Destination.Outputs[OLE DB Destination Error Output].Columns[ErrorCode]" dataType="i4" lineageId="Package\Data Flow Task\OLE DB Destination.Outputs[OLE DB Destination Error Output].Columns[ErrorCode]" name="ErrorCode" specialFlags="1" />
+<outputColumn refId="Package\Data Flow Task\OLE DB Destination.Outputs[OLE DB Destination Error Output].Columns[ErrorColumn]" dataType="i4" lineageId="Package\Data Flow Task\OLE DB Destination.Outputs[OLE DB Destination Error Output].Columns[ErrorColumn]" name="ErrorColumn" specialFlags="2" />
+</outputColumns>
+<externalMetadataColumns />
+</output>
+</outputs>
+</component>
+</components>
+<paths>
+<path refId="Package\Data Flow Task.Paths[OLE DB Source Output]" endId="Package\Data Flow Task\Count Rows Read.Inputs[Row Count Input 1]" name="OLE DB Source Output" startId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output]" />
+<path refId="Package\Data Flow Task.Paths[Row Count Output 1]" endId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input]" name="Row Count Output 1" startId="Package\Data Flow Task\Count Rows Read.Outputs[Row Count Output 1]" />
+</paths>
+</pipeline>
+</DTS:ObjectData>
+</DTS:Executable>
+<DTS:Executable DTS:refId="Package\Log Row Counts" DTS:CreationName="Microsoft.ExecuteSQLTask" DTS:Description="Execute SQL Task" DTS:DTSID="{6ED1E95C-99CB-5CCC-BB17-05709CB00AFA}" DTS:ExecutableType="Microsoft.ExecuteSQLTask" DTS:LocaleID="-1" DTS:ObjectName="Log Row Counts" DTS:ThreadHint="0">
+<DTS:Variables />
+<DTS:ObjectData>
+<SQLTask:SqlTaskData SQLTask:Connection="{BC500153-9706-542B-8405-75DE92B95F0B}" SQLTask:SqlStatementSource="EXEC dbo.usp_Etl_LogDimension @package_name = ?, @rows_read = ?, @table_name = N'Dim_Payment';" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask">
+<SQLTask:ParameterBinding SQLTask:ParameterName="0" SQLTask:DtsVariableName="System::PackageName" SQLTask:ParameterDirection="Input" SQLTask:DataType="130" SQLTask:ParameterSize="-1" />
+<SQLTask:ParameterBinding SQLTask:ParameterName="1" SQLTask:DtsVariableName="User::RowsRead" SQLTask:ParameterDirection="Input" SQLTask:DataType="3" SQLTask:ParameterSize="-1" />
+</SQLTask:SqlTaskData>
+</DTS:ObjectData>
+</DTS:Executable>
+</DTS:Executables>
+<DTS:PrecedenceConstraints>
+<DTS:PrecedenceConstraint DTS:refId="Package.PrecedenceConstraints[Constraint 1]" DTS:CreationName="" DTS:DTSID="{E46FBE8E-DA96-5427-B2B0-C9D20C7748CC}" DTS:From="Package\Ensure Unknown Member" DTS:LogicalAnd="True" DTS:ObjectName="Constraint 1" DTS:To="Package\Clear Dimension" />
+<DTS:PrecedenceConstraint DTS:refId="Package.PrecedenceConstraints[Constraint 2]" DTS:CreationName="" DTS:DTSID="{F41C832C-DB4E-5D9F-9B75-E50CB04C86BF}" DTS:From="Package\Clear Dimension" DTS:LogicalAnd="True" DTS:ObjectName="Constraint 2" DTS:To="Package\Data Flow Task" />
+<DTS:PrecedenceConstraint DTS:refId="Package.PrecedenceConstraints[Constraint 3]" DTS:CreationName="" DTS:DTSID="{F61AFA4B-E4A5-577E-AB91-45D214A49043}" DTS:From="Package\Data Flow Task" DTS:LogicalAnd="True" DTS:ObjectName="Constraint 3" DTS:To="Package\Log Row Counts" />
+</DTS:PrecedenceConstraints>
+<DTS:EventHandlers>
+<DTS:EventHandler DTS:refId="Package.EventHandlers[OnError]" DTS:CreationName="OnError" DTS:DTSID="{9797E15B-EE0F-5EAC-BBBC-80EFD88E13D9}" DTS:EventName="OnError" DTS:LocaleID="-1">
+<DTS:Variables>
+<DTS:Variable DTS:CreationName="" DTS:Description="The propagate property of the event" DTS:DTSID="{137CD356-52D6-536B-88A6-2F36111FD3BB}" DTS:IncludeInDebugDump="6789" DTS:Namespace="System" DTS:ObjectName="Propagate">
+<DTS:VariableValue DTS:DataType="11">-1</DTS:VariableValue>
+</DTS:Variable>
+</DTS:Variables>
+<DTS:Executables>
+<DTS:Executable DTS:refId="Package.EventHandlers[OnError]\Log Error" DTS:CreationName="Microsoft.ExecuteSQLTask" DTS:Description="Execute SQL Task" DTS:DTSID="{A996B594-EE6B-5C3B-8540-F40F0BF2D037}" DTS:ExecutableType="Microsoft.ExecuteSQLTask" DTS:LocaleID="-1" DTS:ObjectName="Log Error" DTS:ThreadHint="0">
+<DTS:Variables />
+<DTS:ObjectData>
+<SQLTask:SqlTaskData SQLTask:Connection="{BC500153-9706-542B-8405-75DE92B95F0B}" SQLTask:SqlStatementSource="EXEC dbo.usp_Etl_LogError @package_name = ?, @source_name = ?, @error_message = ?;" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask">
+<SQLTask:ParameterBinding SQLTask:ParameterName="0" SQLTask:DtsVariableName="System::PackageName" SQLTask:ParameterDirection="Input" SQLTask:DataType="130" SQLTask:ParameterSize="-1" />
+<SQLTask:ParameterBinding SQLTask:ParameterName="1" SQLTask:DtsVariableName="System::SourceName" SQLTask:ParameterDirection="Input" SQLTask:DataType="130" SQLTask:ParameterSize="-1" />
+<SQLTask:ParameterBinding SQLTask:ParameterName="2" SQLTask:DtsVariableName="System::ErrorDescription" SQLTask:ParameterDirection="Input" SQLTask:DataType="130" SQLTask:ParameterSize="-1" />
+</SQLTask:SqlTaskData>
+</DTS:ObjectData>
+</DTS:Executable>
+</DTS:Executables>
+</DTS:EventHandler>
+</DTS:EventHandlers>
+<DTS:DesignTimeProperties><![CDATA[<?xml version="1.0"?>
+<Objects Version="8">
+<Package design-time-name="Package">
+<LayoutInfo>
+<GraphLayout Capacity="16" xmlns="clr-namespace:Microsoft.SqlServer.IntegrationServices.Designer.Model.Serialization;assembly=Microsoft.SqlServer.IntegrationServices.Graph">
+<NodeLayout Size="230,42" Id="Package\Ensure Unknown Member" TopLeft="200,40" />
+<NodeLayout Size="230,42" Id="Package\Clear Dimension" TopLeft="200,130" />
+<NodeLayout Size="230,42" Id="Package\Data Flow Task" TopLeft="200,220" />
+<NodeLayout Size="230,42" Id="Package\Log Row Counts" TopLeft="200,310" />
+</GraphLayout>
+</LayoutInfo>
+</Package>
+<TaskHost design-time-name="Package\Data Flow Task">
+<LayoutInfo>
+<GraphLayout Capacity="16" xmlns="clr-namespace:Microsoft.SqlServer.IntegrationServices.Designer.Model.Serialization;assembly=Microsoft.SqlServer.IntegrationServices.Graph">
+<NodeLayout Size="230,42" Id="Package\Data Flow Task\OLE DB Source" TopLeft="200,40" />
+<NodeLayout Size="230,42" Id="Package\Data Flow Task\Count Rows Read" TopLeft="200,130" />
+<NodeLayout Size="230,42" Id="Package\Data Flow Task\OLE DB Destination" TopLeft="200,220" />
+</GraphLayout>
+</LayoutInfo>
+</TaskHost>
+</Objects>]]></DTS:DesignTimeProperties>
+</DTS:Executable>

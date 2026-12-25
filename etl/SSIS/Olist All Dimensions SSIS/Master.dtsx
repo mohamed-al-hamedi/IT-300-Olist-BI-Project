@@ -1,0 +1,126 @@
+﻿<?xml version="1.0"?>
+<DTS:Executable xmlns:DTS="www.microsoft.com/SqlServer/Dts" DTS:refId="Package" DTS:CreationDate="12/9/2026 12:00:00 AM" DTS:CreationName="Microsoft.Package" DTS:CreatorComputerName="MOHAMEDALHAMEDI" DTS:CreatorName="MOHAMEDALHAMEDI\asus" DTS:DTSID="{C81ECE57-FA65-51F3-98C2-034FF0A2CC2D}" DTS:ExecutableType="Microsoft.Package" DTS:LastModifiedProductVersion="17.0.1016.0" DTS:LocaleID="1033" DTS:ObjectName="Master" DTS:PackageType="5" DTS:ProtectionLevel="0" DTS:VersionBuild="1" DTS:VersionGUID="{B314F5A9-2FFB-5934-B987-46BEC0EC7C94}">
+<DTS:Property DTS:Name="PackageFormatVersion">8</DTS:Property>
+<DTS:Variables />
+<DTS:Executables>
+<DTS:Executable DTS:refId="Package\Run Load_Staging" DTS:CreationName="Microsoft.ExecutePackageTask" DTS:Description="Execute Package Task" DTS:DTSID="{DCC1D55B-D5BA-5BF9-927D-388B4E5472D7}" DTS:ExecutableType="Microsoft.ExecutePackageTask" DTS:LocaleID="-1" DTS:ObjectName="Run Load_Staging" DTS:ThreadHint="0">
+<DTS:Variables />
+<DTS:ObjectData>
+<ExecutePackageTask>
+<UseProjectReference>True</UseProjectReference>
+<PackageName>Load_Staging.dtsx</PackageName>
+</ExecutePackageTask>
+</DTS:ObjectData>
+</DTS:Executable>
+<DTS:Executable DTS:refId="Package\Run Load_Dim_Geography" DTS:CreationName="Microsoft.ExecutePackageTask" DTS:Description="Execute Package Task" DTS:DTSID="{29A695EB-A15C-5FCD-9B6A-FC98376B95B9}" DTS:ExecutableType="Microsoft.ExecutePackageTask" DTS:LocaleID="-1" DTS:ObjectName="Run Load_Dim_Geography" DTS:ThreadHint="0">
+<DTS:Variables />
+<DTS:ObjectData>
+<ExecutePackageTask>
+<UseProjectReference>True</UseProjectReference>
+<PackageName>Load_Dim_Geography.dtsx</PackageName>
+</ExecutePackageTask>
+</DTS:ObjectData>
+</DTS:Executable>
+<DTS:Executable DTS:refId="Package\Run Load_Dim_Date" DTS:CreationName="Microsoft.ExecutePackageTask" DTS:Description="Execute Package Task" DTS:DTSID="{F03D0004-9201-5EFC-85F6-093AB87E883F}" DTS:ExecutableType="Microsoft.ExecutePackageTask" DTS:LocaleID="-1" DTS:ObjectName="Run Load_Dim_Date" DTS:ThreadHint="0">
+<DTS:Variables />
+<DTS:ObjectData>
+<ExecutePackageTask>
+<UseProjectReference>True</UseProjectReference>
+<PackageName>Load_Dim_Date.dtsx</PackageName>
+</ExecutePackageTask>
+</DTS:ObjectData>
+</DTS:Executable>
+<DTS:Executable DTS:refId="Package\Run Load_Dim_Customer" DTS:CreationName="Microsoft.ExecutePackageTask" DTS:Description="Execute Package Task" DTS:DTSID="{08A22C04-182B-5C17-845C-48CDEFE58274}" DTS:ExecutableType="Microsoft.ExecutePackageTask" DTS:LocaleID="-1" DTS:ObjectName="Run Load_Dim_Customer" DTS:ThreadHint="0">
+<DTS:Variables />
+<DTS:ObjectData>
+<ExecutePackageTask>
+<UseProjectReference>True</UseProjectReference>
+<PackageName>Load_Dim_Customer.dtsx</PackageName>
+</ExecutePackageTask>
+</DTS:ObjectData>
+</DTS:Executable>
+<DTS:Executable DTS:refId="Package\Run Load_Dim_Seller" DTS:CreationName="Microsoft.ExecutePackageTask" DTS:Description="Execute Package Task" DTS:DTSID="{E2FF9F39-F0BD-59D7-8206-6E2810BD21F6}" DTS:ExecutableType="Microsoft.ExecutePackageTask" DTS:LocaleID="-1" DTS:ObjectName="Run Load_Dim_Seller" DTS:ThreadHint="0">
+<DTS:Variables />
+<DTS:ObjectData>
+<ExecutePackageTask>
+<UseProjectReference>True</UseProjectReference>
+<PackageName>Load_Dim_Seller.dtsx</PackageName>
+</ExecutePackageTask>
+</DTS:ObjectData>
+</DTS:Executable>
+<DTS:Executable DTS:refId="Package\Run Load_Dim_Product" DTS:CreationName="Microsoft.ExecutePackageTask" DTS:Description="Execute Package Task" DTS:DTSID="{2B06BE84-04C3-583A-8C11-F3978C2F2B31}" DTS:ExecutableType="Microsoft.ExecutePackageTask" DTS:LocaleID="-1" DTS:ObjectName="Run Load_Dim_Product" DTS:ThreadHint="0">
+<DTS:Variables />
+<DTS:ObjectData>
+<ExecutePackageTask>
+<UseProjectReference>True</UseProjectReference>
+<PackageName>Load_Dim_Product.dtsx</PackageName>
+</ExecutePackageTask>
+</DTS:ObjectData>
+</DTS:Executable>
+<DTS:Executable DTS:refId="Package\Run Load_Dim_Payment" DTS:CreationName="Microsoft.ExecutePackageTask" DTS:Description="Execute Package Task" DTS:DTSID="{2373C086-C313-5480-82EF-D989B7156630}" DTS:ExecutableType="Microsoft.ExecutePackageTask" DTS:LocaleID="-1" DTS:ObjectName="Run Load_Dim_Payment" DTS:ThreadHint="0">
+<DTS:Variables />
+<DTS:ObjectData>
+<ExecutePackageTask>
+<UseProjectReference>True</UseProjectReference>
+<PackageName>Load_Dim_Payment.dtsx</PackageName>
+</ExecutePackageTask>
+</DTS:ObjectData>
+</DTS:Executable>
+<DTS:Executable DTS:refId="Package\Run Load_Fact_Sales" DTS:CreationName="Microsoft.ExecutePackageTask" DTS:Description="Execute Package Task" DTS:DTSID="{E947511F-A82A-5EB1-9DA5-AC3F07B36D5F}" DTS:ExecutableType="Microsoft.ExecutePackageTask" DTS:LocaleID="-1" DTS:ObjectName="Run Load_Fact_Sales" DTS:ThreadHint="0">
+<DTS:Variables />
+<DTS:ObjectData>
+<ExecutePackageTask>
+<UseProjectReference>True</UseProjectReference>
+<PackageName>Load_Fact_Sales.dtsx</PackageName>
+</ExecutePackageTask>
+</DTS:ObjectData>
+</DTS:Executable>
+</DTS:Executables>
+<DTS:PrecedenceConstraints>
+<DTS:PrecedenceConstraint DTS:refId="Package.PrecedenceConstraints[Constraint 1]" DTS:CreationName="" DTS:DTSID="{FF061F49-1592-5078-AA39-D018BB283FE2}" DTS:From="Package\Run Load_Staging" DTS:LogicalAnd="True" DTS:ObjectName="Constraint 1" DTS:To="Package\Run Load_Dim_Geography" />
+<DTS:PrecedenceConstraint DTS:refId="Package.PrecedenceConstraints[Constraint 2]" DTS:CreationName="" DTS:DTSID="{FDE74FED-32AF-5775-94CE-3760D3DFD0BD}" DTS:From="Package\Run Load_Dim_Geography" DTS:LogicalAnd="True" DTS:ObjectName="Constraint 2" DTS:To="Package\Run Load_Dim_Date" />
+<DTS:PrecedenceConstraint DTS:refId="Package.PrecedenceConstraints[Constraint 3]" DTS:CreationName="" DTS:DTSID="{F5CE7DF6-DE0E-5DBB-81A1-EA74A0EF53F6}" DTS:From="Package\Run Load_Dim_Date" DTS:LogicalAnd="True" DTS:ObjectName="Constraint 3" DTS:To="Package\Run Load_Dim_Customer" />
+<DTS:PrecedenceConstraint DTS:refId="Package.PrecedenceConstraints[Constraint 4]" DTS:CreationName="" DTS:DTSID="{63E77DF3-F7AE-5C52-A452-26D37A8A3FB2}" DTS:From="Package\Run Load_Dim_Customer" DTS:LogicalAnd="True" DTS:ObjectName="Constraint 4" DTS:To="Package\Run Load_Dim_Seller" />
+<DTS:PrecedenceConstraint DTS:refId="Package.PrecedenceConstraints[Constraint 5]" DTS:CreationName="" DTS:DTSID="{FF9925E1-4465-5BA3-9B93-3326ACB028D7}" DTS:From="Package\Run Load_Dim_Seller" DTS:LogicalAnd="True" DTS:ObjectName="Constraint 5" DTS:To="Package\Run Load_Dim_Product" />
+<DTS:PrecedenceConstraint DTS:refId="Package.PrecedenceConstraints[Constraint 6]" DTS:CreationName="" DTS:DTSID="{0BF43B38-47C3-5A58-A7EF-67803D6DEC80}" DTS:From="Package\Run Load_Dim_Product" DTS:LogicalAnd="True" DTS:ObjectName="Constraint 6" DTS:To="Package\Run Load_Dim_Payment" />
+<DTS:PrecedenceConstraint DTS:refId="Package.PrecedenceConstraints[Constraint 7]" DTS:CreationName="" DTS:DTSID="{6ECA3C15-9105-5E9B-AE66-BE6F8846C7A5}" DTS:From="Package\Run Load_Dim_Payment" DTS:LogicalAnd="True" DTS:ObjectName="Constraint 7" DTS:To="Package\Run Load_Fact_Sales" />
+</DTS:PrecedenceConstraints>
+<DTS:EventHandlers>
+<DTS:EventHandler DTS:refId="Package.EventHandlers[OnError]" DTS:CreationName="OnError" DTS:DTSID="{E4763161-3701-5F14-964B-240E1BE50068}" DTS:EventName="OnError" DTS:LocaleID="-1">
+<DTS:Variables>
+<DTS:Variable DTS:CreationName="" DTS:Description="The propagate property of the event" DTS:DTSID="{E1CFC125-F6F6-5EEF-858C-21B3DE483E89}" DTS:IncludeInDebugDump="6789" DTS:Namespace="System" DTS:ObjectName="Propagate">
+<DTS:VariableValue DTS:DataType="11">-1</DTS:VariableValue>
+</DTS:Variable>
+</DTS:Variables>
+<DTS:Executables>
+<DTS:Executable DTS:refId="Package.EventHandlers[OnError]\Log Error" DTS:CreationName="Microsoft.ExecuteSQLTask" DTS:Description="Execute SQL Task" DTS:DTSID="{DE7A9D2E-5187-53CA-9AF3-07BE8332A8A1}" DTS:ExecutableType="Microsoft.ExecuteSQLTask" DTS:LocaleID="-1" DTS:ObjectName="Log Error" DTS:ThreadHint="0">
+<DTS:Variables />
+<DTS:ObjectData>
+<SQLTask:SqlTaskData SQLTask:Connection="{BC500153-9706-542B-8405-75DE92B95F0B}" SQLTask:SqlStatementSource="EXEC dbo.usp_Etl_LogError @package_name = ?, @source_name = ?, @error_message = ?;" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask">
+<SQLTask:ParameterBinding SQLTask:ParameterName="0" SQLTask:DtsVariableName="System::PackageName" SQLTask:ParameterDirection="Input" SQLTask:DataType="130" SQLTask:ParameterSize="-1" />
+<SQLTask:ParameterBinding SQLTask:ParameterName="1" SQLTask:DtsVariableName="System::SourceName" SQLTask:ParameterDirection="Input" SQLTask:DataType="130" SQLTask:ParameterSize="-1" />
+<SQLTask:ParameterBinding SQLTask:ParameterName="2" SQLTask:DtsVariableName="System::ErrorDescription" SQLTask:ParameterDirection="Input" SQLTask:DataType="130" SQLTask:ParameterSize="-1" />
+</SQLTask:SqlTaskData>
+</DTS:ObjectData>
+</DTS:Executable>
+</DTS:Executables>
+</DTS:EventHandler>
+</DTS:EventHandlers>
+<DTS:DesignTimeProperties><![CDATA[<?xml version="1.0"?>
+<Objects Version="8">
+<Package design-time-name="Package">
+<LayoutInfo>
+<GraphLayout Capacity="16" xmlns="clr-namespace:Microsoft.SqlServer.IntegrationServices.Designer.Model.Serialization;assembly=Microsoft.SqlServer.IntegrationServices.Graph">
+<NodeLayout Size="230,42" Id="Package\Run Load_Staging" TopLeft="200,40" />
+<NodeLayout Size="230,42" Id="Package\Run Load_Dim_Geography" TopLeft="200,130" />
+<NodeLayout Size="230,42" Id="Package\Run Load_Dim_Date" TopLeft="200,220" />
+<NodeLayout Size="230,42" Id="Package\Run Load_Dim_Customer" TopLeft="200,310" />
+<NodeLayout Size="230,42" Id="Package\Run Load_Dim_Seller" TopLeft="200,400" />
+<NodeLayout Size="230,42" Id="Package\Run Load_Dim_Product" TopLeft="200,490" />
+<NodeLayout Size="230,42" Id="Package\Run Load_Dim_Payment" TopLeft="200,580" />
+<NodeLayout Size="230,42" Id="Package\Run Load_Fact_Sales" TopLeft="200,670" />
+</GraphLayout>
+</LayoutInfo>
+</Package>
+</Objects>]]></DTS:DesignTimeProperties>
+</DTS:Executable>

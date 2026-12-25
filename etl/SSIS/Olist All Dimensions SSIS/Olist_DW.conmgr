@@ -1,0 +1,6 @@
+﻿<?xml version="1.0"?>
+<DTS:ConnectionManager xmlns:DTS="www.microsoft.com/SqlServer/Dts" DTS:ObjectName="Olist_DW" DTS:DTSID="{BC500153-9706-542B-8405-75DE92B95F0B}" DTS:CreationName="OLEDB">
+<DTS:ObjectData>
+<DTS:ConnectionManager DTS:ConnectionString="Data Source=localhost;Initial Catalog=Olist_DW;Provider=MSOLEDBSQL.1;Integrated Security=SSPI;Auto Translate=False;" />
+</DTS:ObjectData>
+</DTS:ConnectionManager>

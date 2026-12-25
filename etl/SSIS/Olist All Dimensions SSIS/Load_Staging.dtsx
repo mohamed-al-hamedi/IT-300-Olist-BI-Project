@@ -1,0 +1,141 @@
+﻿<?xml version="1.0"?>
+<DTS:Executable xmlns:DTS="www.microsoft.com/SqlServer/Dts" DTS:refId="Package" DTS:CreationDate="12/9/2026 12:00:00 AM" DTS:CreationName="Microsoft.Package" DTS:CreatorComputerName="MOHAMEDALHAMEDI" DTS:CreatorName="MOHAMEDALHAMEDI\asus" DTS:DTSID="{54875984-1B5E-5106-B909-D76221198733}" DTS:ExecutableType="Microsoft.Package" DTS:LastModifiedProductVersion="17.0.1016.0" DTS:LocaleID="1033" DTS:ObjectName="Load_Staging" DTS:PackageType="5" DTS:ProtectionLevel="0" DTS:VersionBuild="1" DTS:VersionGUID="{7E46A3FD-3A6F-5C69-B240-EAC169D5C68E}">
+<DTS:Property DTS:Name="PackageFormatVersion">8</DTS:Property>
+<DTS:Variables>
+<DTS:Variable DTS:CreationName="" DTS:DTSID="{6EADE89C-5C4C-5D0F-8B91-85A093746EC0}" DTS:IncludeInDebugDump="6789" DTS:Namespace="User" DTS:ObjectName="DataFolder">
+<DTS:VariableValue DTS:DataType="8">C:\olist_data\</DTS:VariableValue>
+</DTS:Variable>
+</DTS:Variables>
+<DTS:Executables>
+<DTS:Executable DTS:refId="Package\Load stg_customers" DTS:CreationName="Microsoft.ExecuteSQLTask" DTS:Description="Execute SQL Task" DTS:DTSID="{D26CE466-4885-5AF2-83DF-DACA90D94CF4}" DTS:ExecutableType="Microsoft.ExecuteSQLTask" DTS:LocaleID="-1" DTS:ObjectName="Load stg_customers" DTS:ThreadHint="0">
+<DTS:Variables />
+<DTS:ObjectData>
+<SQLTask:SqlTaskData SQLTask:Connection="{2F8BB361-1A66-50C4-9887-9D5186254340}" SQLTask:SqlStatementSource="SET XACT_ABORT ON;&#10;&#10;DECLARE @path NVARCHAR(260) = ?;&#10;&#10;DECLARE @sql NVARCHAR(MAX);&#10;&#10;TRUNCATE TABLE dbo.stg_customers;&#10;&#10;SET @sql = N'BULK INSERT dbo.stg_customers FROM ''' + @path + N'olist_customers_dataset.csv''' +&#10;  N' WITH (FORMAT = ''CSV'', FIELDQUOTE = ''&quot;'', FIRSTROW = 2, CODEPAGE = ''65001'', ROWTERMINATOR = ''0x0a'', TABLOCK);';&#10;&#10;EXEC sys.sp_executesql @sql;" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask">
+<SQLTask:ParameterBinding SQLTask:ParameterName="0" SQLTask:DtsVariableName="User::DataFolder" SQLTask:ParameterDirection="Input" SQLTask:DataType="130" SQLTask:ParameterSize="-1" />
+</SQLTask:SqlTaskData>
+</DTS:ObjectData>
+</DTS:Executable>
+<DTS:Executable DTS:refId="Package\Load stg_sellers" DTS:CreationName="Microsoft.ExecuteSQLTask" DTS:Description="Execute SQL Task" DTS:DTSID="{EEE722B4-660E-5D24-A401-7C7BE2C8924C}" DTS:ExecutableType="Microsoft.ExecuteSQLTask" DTS:LocaleID="-1" DTS:ObjectName="Load stg_sellers" DTS:ThreadHint="0">
+<DTS:Variables />
+<DTS:ObjectData>
+<SQLTask:SqlTaskData SQLTask:Connection="{2F8BB361-1A66-50C4-9887-9D5186254340}" SQLTask:SqlStatementSource="SET XACT_ABORT ON;&#10;&#10;DECLARE @path NVARCHAR(260) = ?;&#10;&#10;DECLARE @sql NVARCHAR(MAX);&#10;&#10;TRUNCATE TABLE dbo.stg_sellers;&#10;&#10;SET @sql = N'BULK INSERT dbo.stg_sellers FROM ''' + @path + N'olist_sellers_dataset.csv''' +&#10;  N' WITH (FORMAT = ''CSV'', FIELDQUOTE = ''&quot;'', FIRSTROW = 2, CODEPAGE = ''65001'', ROWTERMINATOR = ''0x0a'', TABLOCK);';&#10;&#10;EXEC sys.sp_executesql @sql;" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask">
+<SQLTask:ParameterBinding SQLTask:ParameterName="0" SQLTask:DtsVariableName="User::DataFolder" SQLTask:ParameterDirection="Input" SQLTask:DataType="130" SQLTask:ParameterSize="-1" />
+</SQLTask:SqlTaskData>
+</DTS:ObjectData>
+</DTS:Executable>
+<DTS:Executable DTS:refId="Package\Load stg_geolocation" DTS:CreationName="Microsoft.ExecuteSQLTask" DTS:Description="Execute SQL Task" DTS:DTSID="{78651BE6-901B-5CD7-A845-335C6459FAA5}" DTS:ExecutableType="Microsoft.ExecuteSQLTask" DTS:LocaleID="-1" DTS:ObjectName="Load stg_geolocation" DTS:ThreadHint="0">
+<DTS:Variables />
+<DTS:ObjectData>
+<SQLTask:SqlTaskData SQLTask:Connection="{2F8BB361-1A66-50C4-9887-9D5186254340}" SQLTask:SqlStatementSource="SET XACT_ABORT ON;&#10;&#10;DECLARE @path NVARCHAR(260) = ?;&#10;&#10;DECLARE @sql NVARCHAR(MAX);&#10;&#10;TRUNCATE TABLE dbo.stg_geolocation;&#10;&#10;SET @sql = N'BULK INSERT dbo.stg_geolocation FROM ''' + @path + N'olist_geolocation_dataset.csv''' +&#10;  N' WITH (FORMAT = ''CSV'', FIELDQUOTE = ''&quot;'', FIRSTROW = 2, CODEPAGE = ''65001'', ROWTERMINATOR = ''0x0a'', TABLOCK);';&#10;&#10;EXEC sys.sp_executesql @sql;" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask">
+<SQLTask:ParameterBinding SQLTask:ParameterName="0" SQLTask:DtsVariableName="User::DataFolder" SQLTask:ParameterDirection="Input" SQLTask:DataType="130" SQLTask:ParameterSize="-1" />
+</SQLTask:SqlTaskData>
+</DTS:ObjectData>
+</DTS:Executable>
+<DTS:Executable DTS:refId="Package\Load stg_orders" DTS:CreationName="Microsoft.ExecuteSQLTask" DTS:Description="Execute SQL Task" DTS:DTSID="{718C536F-00A8-5B74-B989-E890A7966BA0}" DTS:ExecutableType="Microsoft.ExecuteSQLTask" DTS:LocaleID="-1" DTS:ObjectName="Load stg_orders" DTS:ThreadHint="0">
+<DTS:Variables />
+<DTS:ObjectData>
+<SQLTask:SqlTaskData SQLTask:Connection="{2F8BB361-1A66-50C4-9887-9D5186254340}" SQLTask:SqlStatementSource="SET XACT_ABORT ON;&#10;&#10;DECLARE @path NVARCHAR(260) = ?;&#10;&#10;DECLARE @sql NVARCHAR(MAX);&#10;&#10;TRUNCATE TABLE dbo.stg_orders;&#10;&#10;SET @sql = N'BULK INSERT dbo.stg_orders FROM ''' + @path + N'olist_orders_dataset.csv''' +&#10;  N' WITH (FORMAT = ''CSV'', FIELDQUOTE = ''&quot;'', FIRSTROW = 2, CODEPAGE = ''65001'', ROWTERMINATOR = ''0x0a'', TABLOCK);';&#10;&#10;EXEC sys.sp_executesql @sql;" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask">
+<SQLTask:ParameterBinding SQLTask:ParameterName="0" SQLTask:DtsVariableName="User::DataFolder" SQLTask:ParameterDirection="Input" SQLTask:DataType="130" SQLTask:ParameterSize="-1" />
+</SQLTask:SqlTaskData>
+</DTS:ObjectData>
+</DTS:Executable>
+<DTS:Executable DTS:refId="Package\Load stg_order_items" DTS:CreationName="Microsoft.ExecuteSQLTask" DTS:Description="Execute SQL Task" DTS:DTSID="{3B0024C9-9739-512A-851A-A19A26459C30}" DTS:ExecutableType="Microsoft.ExecuteSQLTask" DTS:LocaleID="-1" DTS:ObjectName="Load stg_order_items" DTS:ThreadHint="0">
+<DTS:Variables />
+<DTS:ObjectData>
+<SQLTask:SqlTaskData SQLTask:Connection="{2F8BB361-1A66-50C4-9887-9D5186254340}" SQLTask:SqlStatementSource="SET XACT_ABORT ON;&#10;&#10;DECLARE @path NVARCHAR(260) = ?;&#10;&#10;DECLARE @sql NVARCHAR(MAX);&#10;&#10;TRUNCATE TABLE dbo.stg_order_items;&#10;&#10;SET @sql = N'BULK INSERT dbo.stg_order_items FROM ''' + @path + N'olist_order_items_dataset.csv''' +&#10;  N' WITH (FORMAT = ''CSV'', FIELDQUOTE = ''&quot;'', FIRSTROW = 2, CODEPAGE = ''65001'', ROWTERMINATOR = ''0x0a'', TABLOCK);';&#10;&#10;EXEC sys.sp_executesql @sql;" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask">
+<SQLTask:ParameterBinding SQLTask:ParameterName="0" SQLTask:DtsVariableName="User::DataFolder" SQLTask:ParameterDirection="Input" SQLTask:DataType="130" SQLTask:ParameterSize="-1" />
+</SQLTask:SqlTaskData>
+</DTS:ObjectData>
+</DTS:Executable>
+<DTS:Executable DTS:refId="Package\Load stg_order_payments" DTS:CreationName="Microsoft.ExecuteSQLTask" DTS:Description="Execute SQL Task" DTS:DTSID="{0F5D2779-CD86-5CF7-A860-6B03B4278284}" DTS:ExecutableType="Microsoft.ExecuteSQLTask" DTS:LocaleID="-1" DTS:ObjectName="Load stg_order_payments" DTS:ThreadHint="0">
+<DTS:Variables />
+<DTS:ObjectData>
+<SQLTask:SqlTaskData SQLTask:Connection="{2F8BB361-1A66-50C4-9887-9D5186254340}" SQLTask:SqlStatementSource="SET XACT_ABORT ON;&#10;&#10;DECLARE @path NVARCHAR(260) = ?;&#10;&#10;DECLARE @sql NVARCHAR(MAX);&#10;&#10;TRUNCATE TABLE dbo.stg_order_payments;&#10;&#10;SET @sql = N'BULK INSERT dbo.stg_order_payments FROM ''' + @path + N'olist_order_payments_dataset.csv''' +&#10;  N' WITH (FORMAT = ''CSV'', FIELDQUOTE = ''&quot;'', FIRSTROW = 2, CODEPAGE = ''65001'', ROWTERMINATOR = ''0x0a'', TABLOCK);';&#10;&#10;EXEC sys.sp_executesql @sql;" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask">
+<SQLTask:ParameterBinding SQLTask:ParameterName="0" SQLTask:DtsVariableName="User::DataFolder" SQLTask:ParameterDirection="Input" SQLTask:DataType="130" SQLTask:ParameterSize="-1" />
+</SQLTask:SqlTaskData>
+</DTS:ObjectData>
+</DTS:Executable>
+<DTS:Executable DTS:refId="Package\Load stg_order_reviews" DTS:CreationName="Microsoft.ExecuteSQLTask" DTS:Description="Execute SQL Task" DTS:DTSID="{3575141D-A54F-5CAD-AF1C-D740CCF397B5}" DTS:ExecutableType="Microsoft.ExecuteSQLTask" DTS:LocaleID="-1" DTS:ObjectName="Load stg_order_reviews" DTS:ThreadHint="0">
+<DTS:Variables />
+<DTS:ObjectData>
+<SQLTask:SqlTaskData SQLTask:Connection="{2F8BB361-1A66-50C4-9887-9D5186254340}" SQLTask:SqlStatementSource="SET XACT_ABORT ON;&#10;&#10;DECLARE @path NVARCHAR(260) = ?;&#10;&#10;DECLARE @sql NVARCHAR(MAX);&#10;&#10;TRUNCATE TABLE dbo.stg_order_reviews;&#10;&#10;SET @sql = N'BULK INSERT dbo.stg_order_reviews FROM ''' + @path + N'olist_order_reviews_dataset.csv''' +&#10;  N' WITH (FORMAT = ''CSV'', FIELDQUOTE = ''&quot;'', FIRSTROW = 2, CODEPAGE = ''65001'', TABLOCK);';&#10;&#10;EXEC sys.sp_executesql @sql;&#10;&#10;UPDATE dbo.stg_order_reviews&#10;SET review_answer_timestamp = REPLACE(review_answer_timestamp, CHAR(13), '')&#10;WHERE review_answer_timestamp LIKE '%' + CHAR(13) + '%';" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask">
+<SQLTask:ParameterBinding SQLTask:ParameterName="0" SQLTask:DtsVariableName="User::DataFolder" SQLTask:ParameterDirection="Input" SQLTask:DataType="130" SQLTask:ParameterSize="-1" />
+</SQLTask:SqlTaskData>
+</DTS:ObjectData>
+</DTS:Executable>
+<DTS:Executable DTS:refId="Package\Load stg_products" DTS:CreationName="Microsoft.ExecuteSQLTask" DTS:Description="Execute SQL Task" DTS:DTSID="{BE813103-6C45-5B59-BC31-42AEC58C98AC}" DTS:ExecutableType="Microsoft.ExecuteSQLTask" DTS:LocaleID="-1" DTS:ObjectName="Load stg_products" DTS:ThreadHint="0">
+<DTS:Variables />
+<DTS:ObjectData>
+<SQLTask:SqlTaskData SQLTask:Connection="{2F8BB361-1A66-50C4-9887-9D5186254340}" SQLTask:SqlStatementSource="SET XACT_ABORT ON;&#10;&#10;DECLARE @path NVARCHAR(260) = ?;&#10;&#10;DECLARE @sql NVARCHAR(MAX);&#10;&#10;TRUNCATE TABLE dbo.stg_products;&#10;&#10;SET @sql = N'BULK INSERT dbo.stg_products FROM ''' + @path + N'olist_products_dataset.csv''' +&#10;  N' WITH (FORMAT = ''CSV'', FIELDQUOTE = ''&quot;'', FIRSTROW = 2, CODEPAGE = ''65001'', ROWTERMINATOR = ''0x0a'', TABLOCK);';&#10;&#10;EXEC sys.sp_executesql @sql;" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask">
+<SQLTask:ParameterBinding SQLTask:ParameterName="0" SQLTask:DtsVariableName="User::DataFolder" SQLTask:ParameterDirection="Input" SQLTask:DataType="130" SQLTask:ParameterSize="-1" />
+</SQLTask:SqlTaskData>
+</DTS:ObjectData>
+</DTS:Executable>
+<DTS:Executable DTS:refId="Package\Load stg_category_translation" DTS:CreationName="Microsoft.ExecuteSQLTask" DTS:Description="Execute SQL Task" DTS:DTSID="{A10FAE49-C9C4-52A0-8297-ED19EC5FF045}" DTS:ExecutableType="Microsoft.ExecuteSQLTask" DTS:LocaleID="-1" DTS:ObjectName="Load stg_category_translation" DTS:ThreadHint="0">
+<DTS:Variables />
+<DTS:ObjectData>
+<SQLTask:SqlTaskData SQLTask:Connection="{2F8BB361-1A66-50C4-9887-9D5186254340}" SQLTask:SqlStatementSource="SET XACT_ABORT ON;&#10;&#10;DECLARE @path NVARCHAR(260) = ?;&#10;&#10;DECLARE @sql NVARCHAR(MAX);&#10;&#10;TRUNCATE TABLE dbo.stg_category_translation;&#10;&#10;SET @sql = N'BULK INSERT dbo.stg_category_translation FROM ''' + @path + N'product_category_name_translation.csv''' +&#10;  N' WITH (FORMAT = ''CSV'', FIELDQUOTE = ''&quot;'', FIRSTROW = 2, CODEPAGE = ''65001'', TABLOCK);';&#10;&#10;EXEC sys.sp_executesql @sql;&#10;&#10;UPDATE dbo.stg_category_translation&#10;SET product_category_name_english = REPLACE(product_category_name_english, CHAR(13), '')&#10;WHERE product_category_name_english LIKE '%' + CHAR(13) + '%';" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask">
+<SQLTask:ParameterBinding SQLTask:ParameterName="0" SQLTask:DtsVariableName="User::DataFolder" SQLTask:ParameterDirection="Input" SQLTask:DataType="130" SQLTask:ParameterSize="-1" />
+</SQLTask:SqlTaskData>
+</DTS:ObjectData>
+</DTS:Executable>
+<DTS:Executable DTS:refId="Package\Log and Check Row Counts" DTS:CreationName="Microsoft.ExecuteSQLTask" DTS:Description="Execute SQL Task" DTS:DTSID="{49F9BD62-2BC8-5436-9308-70431350DEBF}" DTS:ExecutableType="Microsoft.ExecuteSQLTask" DTS:LocaleID="-1" DTS:ObjectName="Log and Check Row Counts" DTS:ThreadHint="0">
+<DTS:Variables />
+<DTS:ObjectData>
+<SQLTask:SqlTaskData SQLTask:Connection="{BC500153-9706-542B-8405-75DE92B95F0B}" SQLTask:SqlStatementSource="SET XACT_ABORT ON;&#10;&#10;DECLARE @bad INT = 0;&#10;&#10;INSERT INTO dbo.Etl_Log (package_name, rows_read, rows_loaded)&#10;VALUES (N'Load_Staging.stg_customers', 99441, (SELECT COUNT(*) FROM Olist_Staging.dbo.stg_customers));&#10;&#10;INSERT INTO dbo.Etl_Log (package_name, rows_read, rows_loaded)&#10;VALUES (N'Load_Staging.stg_sellers', 3095, (SELECT COUNT(*) FROM Olist_Staging.dbo.stg_sellers));&#10;&#10;INSERT INTO dbo.Etl_Log (package_name, rows_read, rows_loaded)&#10;VALUES (N'Load_Staging.stg_geolocation', 1000163, (SELECT COUNT(*) FROM Olist_Staging.dbo.stg_geolocation));&#10;&#10;INSERT INTO dbo.Etl_Log (package_name, rows_read, rows_loaded)&#10;VALUES (N'Load_Staging.stg_orders', 99441, (SELECT COUNT(*) FROM Olist_Staging.dbo.stg_orders));&#10;&#10;INSERT INTO dbo.Etl_Log (package_name, rows_read, rows_loaded)&#10;VALUES (N'Load_Staging.stg_order_items', 112650, (SELECT COUNT(*) FROM Olist_Staging.dbo.stg_order_items));&#10;&#10;INSERT INTO dbo.Etl_Log (package_name, rows_read, rows_loaded)&#10;VALUES (N'Load_Staging.stg_order_payments', 103886, (SELECT COUNT(*) FROM Olist_Staging.dbo.stg_order_payments));&#10;&#10;INSERT INTO dbo.Etl_Log (package_name, rows_read, rows_loaded)&#10;VALUES (N'Load_Staging.stg_order_reviews', 99224, (SELECT COUNT(*) FROM Olist_Staging.dbo.stg_order_reviews));&#10;&#10;INSERT INTO dbo.Etl_Log (package_name, rows_read, rows_loaded)&#10;VALUES (N'Load_Staging.stg_products', 32951, (SELECT COUNT(*) FROM Olist_Staging.dbo.stg_products));&#10;&#10;INSERT INTO dbo.Etl_Log (package_name, rows_read, rows_loaded)&#10;VALUES (N'Load_Staging.stg_category_translation', 71, (SELECT COUNT(*) FROM Olist_Staging.dbo.stg_category_translation));&#10;&#10;SELECT @bad = COUNT(*)&#10;FROM dbo.Etl_Log&#10;WHERE package_name LIKE N'Load_Staging.%'&#10;  AND log_id &gt; (SELECT COALESCE(MAX(log_id), 0) - 9 FROM dbo.Etl_Log)&#10;  AND rows_read &lt;&gt; rows_loaded;&#10;&#10;IF @bad &gt; 0&#10;  THROW 50020, 'A staging table does not match the expected source row count. See Etl_Log.', 1;" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask">
+</SQLTask:SqlTaskData>
+</DTS:ObjectData>
+</DTS:Executable>
+</DTS:Executables>
+<DTS:PrecedenceConstraints>
+<DTS:PrecedenceConstraint DTS:refId="Package.PrecedenceConstraints[Constraint 1]" DTS:CreationName="" DTS:DTSID="{FB2B9142-26EA-5EC4-9064-BEA78F4A8AB2}" DTS:From="Package\Load stg_customers" DTS:LogicalAnd="True" DTS:ObjectName="Constraint 1" DTS:To="Package\Load stg_sellers" />
+<DTS:PrecedenceConstraint DTS:refId="Package.PrecedenceConstraints[Constraint 2]" DTS:CreationName="" DTS:DTSID="{C84F6BF3-6919-5501-BE55-5ED7FF50BFC9}" DTS:From="Package\Load stg_sellers" DTS:LogicalAnd="True" DTS:ObjectName="Constraint 2" DTS:To="Package\Load stg_geolocation" />
+<DTS:PrecedenceConstraint DTS:refId="Package.PrecedenceConstraints[Constraint 3]" DTS:CreationName="" DTS:DTSID="{6BEA2232-2FED-54CB-B7CA-A7B7675B23C3}" DTS:From="Package\Load stg_geolocation" DTS:LogicalAnd="True" DTS:ObjectName="Constraint 3" DTS:To="Package\Load stg_orders" />
+<DTS:PrecedenceConstraint DTS:refId="Package.PrecedenceConstraints[Constraint 4]" DTS:CreationName="" DTS:DTSID="{9EA5E8C7-F06C-54EB-B5E0-89560BCA50CA}" DTS:From="Package\Load stg_orders" DTS:LogicalAnd="True" DTS:ObjectName="Constraint 4" DTS:To="Package\Load stg_order_items" />
+<DTS:PrecedenceConstraint DTS:refId="Package.PrecedenceConstraints[Constraint 5]" DTS:CreationName="" DTS:DTSID="{19B243A4-06C3-5500-86C0-3D630BC3E3B3}" DTS:From="Package\Load stg_order_items" DTS:LogicalAnd="True" DTS:ObjectName="Constraint 5" DTS:To="Package\Load stg_order_payments" />
+<DTS:PrecedenceConstraint DTS:refId="Package.PrecedenceConstraints[Constraint 6]" DTS:CreationName="" DTS:DTSID="{8E35D4A8-18CB-5FCD-A35D-BA036B2D2E8D}" DTS:From="Package\Load stg_order_payments" DTS:LogicalAnd="True" DTS:ObjectName="Constraint 6" DTS:To="Package\Load stg_order_reviews" />
+<DTS:PrecedenceConstraint DTS:refId="Package.PrecedenceConstraints[Constraint 7]" DTS:CreationName="" DTS:DTSID="{CB59EAA1-1353-5A1F-AF63-57DF3CEB1CB5}" DTS:From="Package\Load stg_order_reviews" DTS:LogicalAnd="True" DTS:ObjectName="Constraint 7" DTS:To="Package\Load stg_products" />
+<DTS:PrecedenceConstraint DTS:refId="Package.PrecedenceConstraints[Constraint 8]" DTS:CreationName="" DTS:DTSID="{3F304E02-8879-5D43-80F7-F79EA59FE5DD}" DTS:From="Package\Load stg_products" DTS:LogicalAnd="True" DTS:ObjectName="Constraint 8" DTS:To="Package\Load stg_category_translation" />
+<DTS:PrecedenceConstraint DTS:refId="Package.PrecedenceConstraints[Constraint 9]" DTS:CreationName="" DTS:DTSID="{3E7F74A6-AAF6-57CB-A3EF-A01E0EDDD7B0}" DTS:From="Package\Load stg_category_translation" DTS:LogicalAnd="True" DTS:ObjectName="Constraint 9" DTS:To="Package\Log and Check Row Counts" />
+</DTS:PrecedenceConstraints>
+<DTS:EventHandlers>
+<DTS:EventHandler DTS:refId="Package.EventHandlers[OnError]" DTS:CreationName="OnError" DTS:DTSID="{2ED1F4B9-F2AB-5D41-AD2D-7C43684A57A0}" DTS:EventName="OnError" DTS:LocaleID="-1">
+<DTS:Variables>
+<DTS:Variable DTS:CreationName="" DTS:Description="The propagate property of the event" DTS:DTSID="{31FF48DD-6357-5DE7-9D8F-E5024F7BDA7A}" DTS:IncludeInDebugDump="6789" DTS:Namespace="System" DTS:ObjectName="Propagate">
+<DTS:VariableValue DTS:DataType="11">-1</DTS:VariableValue>
+</DTS:Variable>
+</DTS:Variables>
+<DTS:Executables>
+<DTS:Executable DTS:refId="Package.EventHandlers[OnError]\Log Error" DTS:CreationName="Microsoft.ExecuteSQLTask" DTS:Description="Execute SQL Task" DTS:DTSID="{653CD16F-1B67-5502-B269-0BF432AD99FA}" DTS:ExecutableType="Microsoft.ExecuteSQLTask" DTS:LocaleID="-1" DTS:ObjectName="Log Error" DTS:ThreadHint="0">
+<DTS:Variables />
+<DTS:ObjectData>
+<SQLTask:SqlTaskData SQLTask:Connection="{BC500153-9706-542B-8405-75DE92B95F0B}" SQLTask:SqlStatementSource="EXEC dbo.usp_Etl_LogError @package_name = ?, @source_name = ?, @error_message = ?;" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask">
+<SQLTask:ParameterBinding SQLTask:ParameterName="0" SQLTask:DtsVariableName="System::PackageName" SQLTask:ParameterDirection="Input" SQLTask:DataType="130" SQLTask:ParameterSize="-1" />
+<SQLTask:ParameterBinding SQLTask:ParameterName="1" SQLTask:DtsVariableName="System::SourceName" SQLTask:ParameterDirection="Input" SQLTask:DataType="130" SQLTask:ParameterSize="-1" />
+<SQLTask:ParameterBinding SQLTask:ParameterName="2" SQLTask:DtsVariableName="System::ErrorDescription" SQLTask:ParameterDirection="Input" SQLTask:DataType="130" SQLTask:ParameterSize="-1" />
+</SQLTask:SqlTaskData>
+</DTS:ObjectData>
+</DTS:Executable>
+</DTS:Executables>
+</DTS:EventHandler>
+</DTS:EventHandlers>
+<DTS:DesignTimeProperties><![CDATA[<?xml version="1.0"?>
+<Objects Version="8">
+<Package design-time-name="Package">
+<LayoutInfo>
+<GraphLayout Capacity="16" xmlns="clr-namespace:Microsoft.SqlServer.IntegrationServices.Designer.Model.Serialization;assembly=Microsoft.SqlServer.IntegrationServices.Graph">
+<NodeLayout Size="230,42" Id="Package\Load stg_customers" TopLeft="200,40" />
+<NodeLayout Size="230,42" Id="Package\Load stg_sellers" TopLeft="200,130" />
+<NodeLayout Size="230,42" Id="Package\Load stg_geolocation" TopLeft="200,220" />
+<NodeLayout Size="230,42" Id="Package\Load stg_orders" TopLeft="200,310" />
+<NodeLayout Size="230,42" Id="Package\Load stg_order_items" TopLeft="200,400" />
+<NodeLayout Size="230,42" Id="Package\Load stg_order_payments" TopLeft="200,490" />
+<NodeLayout Size="230,42" Id="Package\Load stg_order_reviews" TopLeft="200,580" />
+<NodeLayout Size="230,42" Id="Package\Load stg_products" TopLeft="200,670" />
+<NodeLayout Size="230,42" Id="Package\Load stg_category_translation" TopLeft="200,760" />
+<NodeLayout Size="230,42" Id="Package\Log and Check Row Counts" TopLeft="200,850" />
+</GraphLayout>
+</LayoutInfo>
+</Package>
+</Objects>]]></DTS:DesignTimeProperties>
+</DTS:Executable>

@@ -1,0 +1,256 @@
+﻿<?xml version="1.0"?>
+<DTS:Executable xmlns:DTS="www.microsoft.com/SqlServer/Dts" DTS:refId="Package" DTS:CreationDate="12/9/2026 12:00:00 AM" DTS:CreationName="Microsoft.Package" DTS:CreatorComputerName="MOHAMEDALHAMEDI" DTS:CreatorName="MOHAMEDALHAMEDI\asus" DTS:DTSID="{DE96FFFA-BC6E-4B68-8311-999D344BA3E6}" DTS:ExecutableType="Microsoft.Package" DTS:LastModifiedProductVersion="17.0.1016.0" DTS:LocaleID="1033" DTS:ObjectName="Load_Dim_Seller" DTS:PackageType="5" DTS:ProtectionLevel="0" DTS:VersionBuild="1" DTS:VersionGUID="{374D0B36-36D9-5DD6-BF66-84C683EB053C}">
+<DTS:Property DTS:Name="PackageFormatVersion">8</DTS:Property>
+<DTS:Variables>
+<DTS:Variable DTS:CreationName="" DTS:DTSID="{D860C058-BA91-5970-808C-07D3D98A2DBF}" DTS:IncludeInDebugDump="6789" DTS:Namespace="User" DTS:ObjectName="RowsRead">
+<DTS:VariableValue DTS:DataType="3">0</DTS:VariableValue>
+</DTS:Variable>
+</DTS:Variables>
+<DTS:Executables>
+<DTS:Executable DTS:refId="Package\Ensure Unknown Member" DTS:CreationName="Microsoft.ExecuteSQLTask" DTS:Description="Execute SQL Task" DTS:DTSID="{80B52B8E-BF43-55DD-9664-92BCF1B02A31}" DTS:ExecutableType="Microsoft.ExecuteSQLTask" DTS:LocaleID="-1" DTS:ObjectName="Ensure Unknown Member" DTS:ThreadHint="0">
+<DTS:Variables />
+<DTS:ObjectData>
+<SQLTask:SqlTaskData SQLTask:Connection="{BC500153-9706-542B-8405-75DE92B95F0B}" SQLTask:SqlStatementSource="SET XACT_ABORT ON;&#10;&#10;IF NOT EXISTS (SELECT 1 FROM dbo.Dim_Seller WHERE seller_key = -1)&#10;BEGIN&#10;  SET IDENTITY_INSERT dbo.Dim_Seller ON;&#10;&#10;  INSERT INTO dbo.Dim_Seller (seller_key, seller_id, zip_code_prefix, city, state)&#10;  VALUES (-1, 'Unknown', '00000', N'Unknown', 'XX');&#10;&#10;  SET IDENTITY_INSERT dbo.Dim_Seller OFF;&#10;END;" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask" />
+</DTS:ObjectData>
+</DTS:Executable>
+<DTS:Executable DTS:refId="Package\Clear Dimension" DTS:CreationName="Microsoft.ExecuteSQLTask" DTS:Description="Execute SQL Task" DTS:DTSID="{A3CEE677-EDF2-5A04-9C76-2F5C9370E214}" DTS:ExecutableType="Microsoft.ExecuteSQLTask" DTS:LocaleID="-1" DTS:ObjectName="Clear Dimension" DTS:ThreadHint="0">
+<DTS:Variables />
+<DTS:ObjectData>
+<SQLTask:SqlTaskData SQLTask:Connection="{BC500153-9706-542B-8405-75DE92B95F0B}" SQLTask:SqlStatementSource="SET XACT_ABORT ON;&#10;&#10;IF NOT EXISTS (SELECT 1 FROM Olist_Staging.dbo.stg_sellers)&#10;  THROW 50001, 'Staging table stg_sellers is empty. Nothing was deleted.', 1;&#10;&#10;BEGIN TRANSACTION;&#10;&#10;IF OBJECT_ID(N'dbo.Fact_Sales', N'U') IS NOT NULL&#10;  DELETE FROM dbo.Fact_Sales;&#10;&#10;DELETE FROM dbo.Dim_Seller WHERE seller_key &lt;&gt; -1;&#10;&#10;DBCC CHECKIDENT ('dbo.Dim_Seller', RESEED, 0) WITH NO_INFOMSGS;&#10;&#10;COMMIT TRANSACTION;" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask" />
+</DTS:ObjectData>
+</DTS:Executable>
+<DTS:Executable DTS:refId="Package\Data Flow Task" DTS:CreationName="Microsoft.Pipeline" DTS:Description="Data Flow Task" DTS:DTSID="{9EEA27F0-068A-5CAB-8766-67E4DC1DDD5E}" DTS:ExecutableType="Microsoft.Pipeline" DTS:LocaleID="-1" DTS:ObjectName="Data Flow Task">
+<DTS:Variables />
+<DTS:ObjectData>
+<pipeline version="1">
+<components>
+<component refId="Package\Data Flow Task\OLE DB Source" componentClassID="Microsoft.OLEDBSource" contactInfo="OLE DB Source;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;7" description="OLE DB Source" name="OLE DB Source" usesDispositions="true" version="7">
+<properties>
+<property dataType="System.Int32" name="CommandTimeout">0</property>
+<property dataType="System.String" name="OpenRowset"></property>
+<property dataType="System.String" name="OpenRowsetVariable"></property>
+<property dataType="System.String" name="SqlCommand" UITypeEditor="Microsoft.DataTransformationServices.Controls.ModalMultilineStringEditor">WITH s AS (
+  SELECT
+    LTRIM(RTRIM(seller_id)) AS seller_id,
+    RIGHT('00000' + LTRIM(RTRIM(seller_zip_code_prefix)), 5) AS zip_code_prefix,
+    REPLACE(REPLACE(LOWER(LTRIM(RTRIM(seller_city))), NCHAR(180), N''''), NCHAR(92), N'/') AS city_raw,
+    UPPER(LTRIM(RTRIM(seller_state))) AS state
+  FROM dbo.stg_sellers
+),
+cut AS (
+  SELECT
+    seller_id, zip_code_prefix, state,
+    LTRIM(RTRIM(CASE
+      WHEN CHARINDEX('/', city_raw) &gt; 0 THEN LEFT(city_raw, CHARINDEX('/', city_raw) - 1)
+      WHEN CHARINDEX(',', city_raw) &gt; 0 THEN LEFT(city_raw, CHARINDEX(',', city_raw) - 1)
+      WHEN CHARINDEX(' - ', city_raw) &gt; 0 THEN LEFT(city_raw, CHARINDEX(' - ', city_raw) - 1)
+      ELSE city_raw
+    END)) AS city
+  FROM s
+)
+SELECT
+  CAST(seller_id AS VARCHAR(50)) AS seller_id,
+  CAST(zip_code_prefix AS CHAR(5)) AS zip_code_prefix,
+  CAST(CASE
+    WHEN city IN (N'sp') THEN N'sao paulo'
+    WHEN city IN (N'sbc') THEN N'sao bernardo do campo'
+    WHEN city IN (N'', N'04482255', N'vendas@creditparts.com.br') THEN N'unknown'
+    ELSE city
+  END AS NVARCHAR(100)) AS city,
+  CAST(CASE WHEN LEN(state) = 2 THEN state ELSE 'XX' END AS CHAR(2)) AS state
+FROM cut</property>
+<property dataType="System.String" name="SqlCommandVariable"></property>
+<property dataType="System.Int32" name="DefaultCodePage">1252</property>
+<property dataType="System.Boolean" name="AlwaysUseDefaultCodePage">false</property>
+<property dataType="System.Int32" name="AccessMode" typeConverter="AccessMode">2</property>
+<property dataType="System.String" name="ParameterMapping"></property>
+</properties>
+<connections>
+<connection refId="Package\Data Flow Task\OLE DB Source.Connections[OleDbConnection]" connectionManagerID="{2F8BB361-1A66-50C4-9887-9D5186254340}:external" connectionManagerRefId="Project.ConnectionManagers[Olist_Staging]" name="OleDbConnection" />
+</connections>
+<outputs>
+<output refId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output]" name="OLE DB Source Output">
+<outputColumns>
+<outputColumn refId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[seller_id]" codePage="1252" dataType="str" length="50" errorOrTruncationOperation="Conversion" errorRowDisposition="FailComponent" externalMetadataColumnId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].ExternalColumns[seller_id]" lineageId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[seller_id]" name="seller_id" truncationRowDisposition="FailComponent" />
+<outputColumn refId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[zip_code_prefix]" codePage="1252" dataType="str" length="5" errorOrTruncationOperation="Conversion" errorRowDisposition="FailComponent" externalMetadataColumnId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].ExternalColumns[zip_code_prefix]" lineageId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[zip_code_prefix]" name="zip_code_prefix" truncationRowDisposition="FailComponent" />
+<outputColumn refId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[city]" dataType="wstr" length="100" errorOrTruncationOperation="Conversion" errorRowDisposition="FailComponent" externalMetadataColumnId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].ExternalColumns[city]" lineageId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[city]" name="city" truncationRowDisposition="FailComponent" />
+<outputColumn refId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[state]" codePage="1252" dataType="str" length="2" errorOrTruncationOperation="Conversion" errorRowDisposition="FailComponent" externalMetadataColumnId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].ExternalColumns[state]" lineageId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[state]" name="state" truncationRowDisposition="FailComponent" />
+</outputColumns>
+<externalMetadataColumns isUsed="True">
+<externalMetadataColumn refId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].ExternalColumns[seller_id]" codePage="1252" dataType="str" length="50" name="seller_id" />
+<externalMetadataColumn refId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].ExternalColumns[zip_code_prefix]" codePage="1252" dataType="str" length="5" name="zip_code_prefix" />
+<externalMetadataColumn refId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].ExternalColumns[city]" dataType="wstr" length="100" name="city" />
+<externalMetadataColumn refId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].ExternalColumns[state]" codePage="1252" dataType="str" length="2" name="state" />
+</externalMetadataColumns>
+</output>
+<output refId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Error Output]" isErrorOut="true" name="OLE DB Source Error Output">
+<outputColumns>
+<outputColumn refId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Error Output].Columns[seller_id]" codePage="1252" dataType="str" length="50" lineageId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Error Output].Columns[seller_id]" name="seller_id" />
+<outputColumn refId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Error Output].Columns[zip_code_prefix]" codePage="1252" dataType="str" length="5" lineageId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Error Output].Columns[zip_code_prefix]" name="zip_code_prefix" />
+<outputColumn refId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Error Output].Columns[city]" dataType="wstr" length="100" lineageId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Error Output].Columns[city]" name="city" />
+<outputColumn refId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Error Output].Columns[state]" codePage="1252" dataType="str" length="2" lineageId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Error Output].Columns[state]" name="state" />
+<outputColumn refId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Error Output].Columns[ErrorCode]" dataType="i4" lineageId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Error Output].Columns[ErrorCode]" name="ErrorCode" specialFlags="1" />
+<outputColumn refId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Error Output].Columns[ErrorColumn]" dataType="i4" lineageId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Error Output].Columns[ErrorColumn]" name="ErrorColumn" specialFlags="2" />
+</outputColumns>
+<externalMetadataColumns />
+</output>
+</outputs>
+</component>
+<component refId="Package\Data Flow Task\Count Rows Read" componentClassID="Microsoft.RowCount" contactInfo="Row Count;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;0" name="Count Rows Read">
+<properties>
+<property dataType="System.String" name="VariableName">User::RowsRead</property>
+</properties>
+<inputs>
+<input refId="Package\Data Flow Task\Count Rows Read.Inputs[Row Count Input 1]" hasSideEffects="true" name="Row Count Input 1" />
+</inputs>
+<outputs>
+<output refId="Package\Data Flow Task\Count Rows Read.Outputs[Row Count Output 1]" name="Row Count Output 1" synchronousInputId="Package\Data Flow Task\Count Rows Read.Inputs[Row Count Input 1]" />
+</outputs>
+</component>
+<component refId="Package\Data Flow Task\Reject Missing Keys" componentClassID="Microsoft.ConditionalSplit" contactInfo="Conditional Split;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;0" name="Reject Missing Keys" usesDispositions="true">
+<inputs>
+<input refId="Package\Data Flow Task\Reject Missing Keys.Inputs[Conditional Split Input]" name="Conditional Split Input">
+<inputColumns>
+<inputColumn refId="Package\Data Flow Task\Reject Missing Keys.Inputs[Conditional Split Input].Columns[seller_id]" cachedDataType="str" cachedName="seller_id" cachedCodepage="1252" cachedLength="50" lineageId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[seller_id]" />
+</inputColumns>
+<externalMetadataColumns />
+</input>
+</inputs>
+<outputs>
+<output refId="Package\Data Flow Task\Reject Missing Keys.Outputs[Valid Rows]" errorOrTruncationOperation="Computation" errorRowDisposition="FailComponent" exclusionGroup="1" name="Valid Rows" synchronousInputId="Package\Data Flow Task\Reject Missing Keys.Inputs[Conditional Split Input]" truncationRowDisposition="FailComponent">
+<properties>
+<property dataType="System.String" name="Expression" containsID="true">!ISNULL(#{Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[seller_id]}) &amp;&amp; #{Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[seller_id]} != ""</property>
+<property dataType="System.String" name="FriendlyExpression" containsID="true" expressionType="Notify">!ISNULL(seller_id) &amp;&amp; seller_id != ""</property>
+<property dataType="System.Int32" name="EvaluationOrder">0</property>
+</properties>
+<externalMetadataColumns />
+</output>
+<output refId="Package\Data Flow Task\Reject Missing Keys.Outputs[Rejected Rows]" exclusionGroup="1" name="Rejected Rows" synchronousInputId="Package\Data Flow Task\Reject Missing Keys.Inputs[Conditional Split Input]">
+<properties>
+<property dataType="System.Boolean" name="IsDefaultOut">true</property>
+</properties>
+<externalMetadataColumns />
+</output>
+<output refId="Package\Data Flow Task\Reject Missing Keys.Outputs[Conditional Split Error Output]" exclusionGroup="1" isErrorOut="true" name="Conditional Split Error Output" synchronousInputId="Package\Data Flow Task\Reject Missing Keys.Inputs[Conditional Split Input]">
+<outputColumns>
+<outputColumn refId="Package\Data Flow Task\Reject Missing Keys.Outputs[Conditional Split Error Output].Columns[ErrorCode]" dataType="i4" lineageId="Package\Data Flow Task\Reject Missing Keys.Outputs[Conditional Split Error Output].Columns[ErrorCode]" name="ErrorCode" specialFlags="1" />
+<outputColumn refId="Package\Data Flow Task\Reject Missing Keys.Outputs[Conditional Split Error Output].Columns[ErrorColumn]" dataType="i4" lineageId="Package\Data Flow Task\Reject Missing Keys.Outputs[Conditional Split Error Output].Columns[ErrorColumn]" name="ErrorColumn" specialFlags="2" />
+</outputColumns>
+<externalMetadataColumns />
+</output>
+</outputs>
+</component>
+<component refId="Package\Data Flow Task\OLE DB Destination" componentClassID="Microsoft.OLEDBDestination" contactInfo="OLE DB Destination;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;4" description="OLE DB Destination" name="OLE DB Destination" usesDispositions="true" version="4">
+<properties>
+<property dataType="System.Int32" name="CommandTimeout">0</property>
+<property dataType="System.String" name="OpenRowset">[dbo].[Dim_Seller]</property>
+<property dataType="System.String" name="OpenRowsetVariable"></property>
+<property dataType="System.String" name="SqlCommand" UITypeEditor="Microsoft.DataTransformationServices.Controls.ModalMultilineStringEditor"></property>
+<property dataType="System.Int32" name="DefaultCodePage">1252</property>
+<property dataType="System.Boolean" name="AlwaysUseDefaultCodePage">false</property>
+<property dataType="System.Int32" name="AccessMode" typeConverter="AccessMode">3</property>
+<property dataType="System.Boolean" name="FastLoadKeepIdentity">false</property>
+<property dataType="System.Boolean" name="FastLoadKeepNulls">false</property>
+<property dataType="System.String" name="FastLoadOptions">TABLOCK,CHECK_CONSTRAINTS</property>
+<property dataType="System.Int32" name="FastLoadMaxInsertCommitSize">2147483647</property>
+</properties>
+<connections>
+<connection refId="Package\Data Flow Task\OLE DB Destination.Connections[OleDbConnection]" connectionManagerID="{BC500153-9706-542B-8405-75DE92B95F0B}:external" connectionManagerRefId="Project.ConnectionManagers[Olist_DW]" name="OleDbConnection" />
+</connections>
+<inputs>
+<input refId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input]" errorOrTruncationOperation="Insert" errorRowDisposition="FailComponent" hasSideEffects="true" name="OLE DB Destination Input">
+<inputColumns>
+<inputColumn refId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input].Columns[seller_id]" cachedDataType="str" cachedName="seller_id" cachedCodepage="1252" cachedLength="50" externalMetadataColumnId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input].ExternalColumns[seller_id]" lineageId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[seller_id]" />
+<inputColumn refId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input].Columns[zip_code_prefix]" cachedDataType="str" cachedName="zip_code_prefix" cachedCodepage="1252" cachedLength="5" externalMetadataColumnId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input].ExternalColumns[zip_code_prefix]" lineageId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[zip_code_prefix]" />
+<inputColumn refId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input].Columns[city]" cachedDataType="wstr" cachedName="city" cachedLength="100" externalMetadataColumnId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input].ExternalColumns[city]" lineageId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[city]" />
+<inputColumn refId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input].Columns[state]" cachedDataType="str" cachedName="state" cachedCodepage="1252" cachedLength="2" externalMetadataColumnId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input].ExternalColumns[state]" lineageId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output].Columns[state]" />
+</inputColumns>
+<externalMetadataColumns isUsed="True">
+<externalMetadataColumn refId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input].ExternalColumns[seller_key]" dataType="i4" name="seller_key" />
+<externalMetadataColumn refId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input].ExternalColumns[seller_id]" codePage="1252" dataType="str" length="50" name="seller_id" />
+<externalMetadataColumn refId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input].ExternalColumns[zip_code_prefix]" codePage="1252" dataType="str" length="5" name="zip_code_prefix" />
+<externalMetadataColumn refId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input].ExternalColumns[city]" dataType="wstr" length="100" name="city" />
+<externalMetadataColumn refId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input].ExternalColumns[state]" codePage="1252" dataType="str" length="2" name="state" />
+<externalMetadataColumn refId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input].ExternalColumns[etl_load_date]" dataType="dbTimeStamp2" scale="7" name="etl_load_date" />
+</externalMetadataColumns>
+</input>
+</inputs>
+<outputs>
+<output refId="Package\Data Flow Task\OLE DB Destination.Outputs[OLE DB Destination Error Output]" exclusionGroup="1" isErrorOut="true" name="OLE DB Destination Error Output" synchronousInputId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input]">
+<outputColumns>
+<outputColumn refId="Package\Data Flow Task\OLE DB Destination.Outputs[OLE DB Destination Error Output].Columns[ErrorCode]" dataType="i4" lineageId="Package\Data Flow Task\OLE DB Destination.Outputs[OLE DB Destination Error Output].Columns[ErrorCode]" name="ErrorCode" specialFlags="1" />
+<outputColumn refId="Package\Data Flow Task\OLE DB Destination.Outputs[OLE DB Destination Error Output].Columns[ErrorColumn]" dataType="i4" lineageId="Package\Data Flow Task\OLE DB Destination.Outputs[OLE DB Destination Error Output].Columns[ErrorColumn]" name="ErrorColumn" specialFlags="2" />
+</outputColumns>
+<externalMetadataColumns />
+</output>
+</outputs>
+</component>
+</components>
+<paths>
+<path refId="Package\Data Flow Task.Paths[OLE DB Source Output]" endId="Package\Data Flow Task\Count Rows Read.Inputs[Row Count Input 1]" name="OLE DB Source Output" startId="Package\Data Flow Task\OLE DB Source.Outputs[OLE DB Source Output]" />
+<path refId="Package\Data Flow Task.Paths[Row Count Output 1]" endId="Package\Data Flow Task\Reject Missing Keys.Inputs[Conditional Split Input]" name="Row Count Output 1" startId="Package\Data Flow Task\Count Rows Read.Outputs[Row Count Output 1]" />
+<path refId="Package\Data Flow Task.Paths[Valid Rows]" endId="Package\Data Flow Task\OLE DB Destination.Inputs[OLE DB Destination Input]" name="Valid Rows" startId="Package\Data Flow Task\Reject Missing Keys.Outputs[Valid Rows]" />
+</paths>
+</pipeline>
+</DTS:ObjectData>
+</DTS:Executable>
+<DTS:Executable DTS:refId="Package\Log Row Counts" DTS:CreationName="Microsoft.ExecuteSQLTask" DTS:Description="Execute SQL Task" DTS:DTSID="{A8396909-5FB1-5400-9E4A-6F9B5380FE7F}" DTS:ExecutableType="Microsoft.ExecuteSQLTask" DTS:LocaleID="-1" DTS:ObjectName="Log Row Counts" DTS:ThreadHint="0">
+<DTS:Variables />
+<DTS:ObjectData>
+<SQLTask:SqlTaskData SQLTask:Connection="{BC500153-9706-542B-8405-75DE92B95F0B}" SQLTask:SqlStatementSource="EXEC dbo.usp_Etl_LogDimension @package_name = ?, @rows_read = ?, @table_name = N'Dim_Seller';" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask">
+<SQLTask:ParameterBinding SQLTask:ParameterName="0" SQLTask:DtsVariableName="System::PackageName" SQLTask:ParameterDirection="Input" SQLTask:DataType="130" SQLTask:ParameterSize="-1" />
+<SQLTask:ParameterBinding SQLTask:ParameterName="1" SQLTask:DtsVariableName="User::RowsRead" SQLTask:ParameterDirection="Input" SQLTask:DataType="3" SQLTask:ParameterSize="-1" />
+</SQLTask:SqlTaskData>
+</DTS:ObjectData>
+</DTS:Executable>
+</DTS:Executables>
+<DTS:PrecedenceConstraints>
+<DTS:PrecedenceConstraint DTS:refId="Package.PrecedenceConstraints[Constraint 1]" DTS:CreationName="" DTS:DTSID="{1A2AD960-FF8F-5B81-AD30-ACC6E017E2F4}" DTS:From="Package\Ensure Unknown Member" DTS:LogicalAnd="True" DTS:ObjectName="Constraint 1" DTS:To="Package\Clear Dimension" />
+<DTS:PrecedenceConstraint DTS:refId="Package.PrecedenceConstraints[Constraint 2]" DTS:CreationName="" DTS:DTSID="{1D56B5A4-E99E-54CE-A2C9-39964B7F04FB}" DTS:From="Package\Clear Dimension" DTS:LogicalAnd="True" DTS:ObjectName="Constraint 2" DTS:To="Package\Data Flow Task" />
+<DTS:PrecedenceConstraint DTS:refId="Package.PrecedenceConstraints[Constraint 3]" DTS:CreationName="" DTS:DTSID="{FAB7929A-4F75-5B34-9E30-C54D4D749213}" DTS:From="Package\Data Flow Task" DTS:LogicalAnd="True" DTS:ObjectName="Constraint 3" DTS:To="Package\Log Row Counts" />
+</DTS:PrecedenceConstraints>
+<DTS:EventHandlers>
+<DTS:EventHandler DTS:refId="Package.EventHandlers[OnError]" DTS:CreationName="OnError" DTS:DTSID="{BA72E666-29D5-58D9-9C31-6CE57705D8C6}" DTS:EventName="OnError" DTS:LocaleID="-1">
+<DTS:Variables>
+<DTS:Variable DTS:CreationName="" DTS:Description="The propagate property of the event" DTS:DTSID="{D66ADEC9-985E-53EC-B90B-83AC75C0650C}" DTS:IncludeInDebugDump="6789" DTS:Namespace="System" DTS:ObjectName="Propagate">
+<DTS:VariableValue DTS:DataType="11">-1</DTS:VariableValue>
+</DTS:Variable>
+</DTS:Variables>
+<DTS:Executables>
+<DTS:Executable DTS:refId="Package.EventHandlers[OnError]\Log Error" DTS:CreationName="Microsoft.ExecuteSQLTask" DTS:Description="Execute SQL Task" DTS:DTSID="{A996B594-EE6B-5C3B-8540-F40F0BF2D037}" DTS:ExecutableType="Microsoft.ExecuteSQLTask" DTS:LocaleID="-1" DTS:ObjectName="Log Error" DTS:ThreadHint="0">
+<DTS:Variables />
+<DTS:ObjectData>
+<SQLTask:SqlTaskData SQLTask:Connection="{BC500153-9706-542B-8405-75DE92B95F0B}" SQLTask:SqlStatementSource="EXEC dbo.usp_Etl_LogError @package_name = ?, @source_name = ?, @error_message = ?;" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask">
+<SQLTask:ParameterBinding SQLTask:ParameterName="0" SQLTask:DtsVariableName="System::PackageName" SQLTask:ParameterDirection="Input" SQLTask:DataType="130" SQLTask:ParameterSize="-1" />
+<SQLTask:ParameterBinding SQLTask:ParameterName="1" SQLTask:DtsVariableName="System::SourceName" SQLTask:ParameterDirection="Input" SQLTask:DataType="130" SQLTask:ParameterSize="-1" />
+<SQLTask:ParameterBinding SQLTask:ParameterName="2" SQLTask:DtsVariableName="System::ErrorDescription" SQLTask:ParameterDirection="Input" SQLTask:DataType="130" SQLTask:ParameterSize="-1" />
+</SQLTask:SqlTaskData>
+</DTS:ObjectData>
+</DTS:Executable>
+</DTS:Executables>
+</DTS:EventHandler>
+</DTS:EventHandlers>
+<DTS:DesignTimeProperties><![CDATA[<?xml version="1.0"?>
+<Objects Version="8">
+<Package design-time-name="Package">
+<LayoutInfo>
+<GraphLayout Capacity="16" xmlns="clr-namespace:Microsoft.SqlServer.IntegrationServices.Designer.Model.Serialization;assembly=Microsoft.SqlServer.IntegrationServices.Graph">
+<NodeLayout Size="230,42" Id="Package\Ensure Unknown Member" TopLeft="200,40" />
+<NodeLayout Size="230,42" Id="Package\Clear Dimension" TopLeft="200,130" />
+<NodeLayout Size="230,42" Id="Package\Data Flow Task" TopLeft="200,220" />
+<NodeLayout Size="230,42" Id="Package\Log Row Counts" TopLeft="200,310" />
+</GraphLayout>
+</LayoutInfo>
+</Package>
+<TaskHost design-time-name="Package\Data Flow Task">
+<LayoutInfo>
+<GraphLayout Capacity="16" xmlns="clr-namespace:Microsoft.SqlServer.IntegrationServices.Designer.Model.Serialization;assembly=Microsoft.SqlServer.IntegrationServices.Graph">
+<NodeLayout Size="230,42" Id="Package\Data Flow Task\OLE DB Source" TopLeft="200,40" />
+<NodeLayout Size="230,42" Id="Package\Data Flow Task\Count Rows Read" TopLeft="200,130" />
+<NodeLayout Size="230,42" Id="Package\Data Flow Task\Reject Missing Keys" TopLeft="200,220" />
+<NodeLayout Size="230,42" Id="Package\Data Flow Task\OLE DB Destination" TopLeft="200,310" />
+</GraphLayout>
+</LayoutInfo>
+</TaskHost>
+</Objects>]]></DTS:DesignTimeProperties>
+</DTS:Executable>
